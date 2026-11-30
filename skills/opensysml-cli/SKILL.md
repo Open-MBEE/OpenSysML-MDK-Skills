@@ -259,7 +259,7 @@ service's `action_trace` capability answers.
 ## Other operations (each has its own skill)
 
 - Conversion/export: `-convert sysml|kerml|ttl|api-json [-id qualified|uuid]
-  [-keep-line-breaks] [-include-library-stubs] -o OUT` (`opensysml-convert-rdf`); `-convert
+  [-keep-line-breaks] [-include-library-stubs] [-include-implied] -o OUT` (`opensysml-convert-rdf`); `-convert
   sysml` lays the notation out one statement per line unless `-keep-line-breaks` keeps the
   source's.
 - SysML v1 migration: `-migrate sysml -o OUT model.xmi` (`opensysml-migrate-v1`).
