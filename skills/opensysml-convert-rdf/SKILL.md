@@ -24,7 +24,7 @@ sysml model.sysml -convert api-json -o model.json  # notation → API JSON
 sysml model.json  -convert sysml -o model.sysml    # API JSON → notation
 sysml model.sysml -convert ttl                     # to stdout
 sysml model.sysml -convert ttl -id uuid            # derived element ids as UUIDs instead of qualified names
-sysml model.sysml -convert ttl -include-implied    # implied relationships written as elements (also api-json)
+sysml model.sysml -convert ttl -include-implied    # implied relationships written as elements (also api-json, not -interchange)
 sysml export.dat  -convert sysml -from ttl         # -from names the input format when the extension does not
 sysml model.sysml -convert kerml -o model.kerml    # KerML notation; -o reports: wrote model.kerml (sysml, 580 bytes)
 ```
@@ -74,8 +74,9 @@ workflow is summarised in `opensysml-cli`.
   Their ids extend the owner's (`P__A_impliedspecialization0`), and the output reads back
   and round-trips. With `-convert sysml|kerml` they are left out and a `note:` on stderr
   says so, the notation having no form for an implied relationship. The flag is refused
-  without `-convert`, for input that is a graph (`.ttl`, `.json`), and where the input or
-  `-o` is a repository branch; a conversion that could only write part of an element's
+  without `-convert`, for input that is a graph (`.ttl`, `.json`), where the input or
+  `-o` is a repository branch, and with `-interchange` (its document carries no marker to
+  read them back by); a conversion that could only write part of an element's
   implied relationships fails and names the position. Clients and the service have no
   such option yet.
 - **Exit status**: `0` written, `2` refused or usage error. Nothing is written on refusal.
