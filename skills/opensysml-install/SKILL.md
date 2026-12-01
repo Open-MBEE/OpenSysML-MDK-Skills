@@ -21,12 +21,16 @@ OpenSysML ships five executables from one release:
 
 Releases live at https://github.com/Open-MBEE/OpenSysML/releases. The tag `nightly` is a
 rolling snapshot of `develop` (published as `nightly-<yyyymmdd>-<commit>`, kept 14 days);
-`latest` is the newest tagged release — v0.12.0 once it is tagged (this skill was written
-against the `release/0.12.0` branch; v0.11.0 before it). Each release carries a `SHA256SUMS.txt`
+`latest` is the newest tagged release — v0.13.0 (v0.12.0 before it). Each release carries a `SHA256SUMS.txt`
 manifest covering every archive and bare binary, and the install paths below verify downloads
 against it; from 0.12.0 each asset also has an SPDX SBOM beside it (`<asset>.spdx.json`), and
-the Python package is published through PyPI trusted publishing. Verified with `install.sh
---help` and `make build` of the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`).
+the Python package is published through PyPI trusted publishing. From 0.13.0 a release also
+carries the editor plugins, listed in the same manifest: `opensysml.vsix` (the VS Code
+extension, `code --install-extension opensysml.vsix`; not on a marketplace), `Magic_MDK.zip`
+(the Cameo Systems Modeler plugin, imported with Cameo's Resource/Plugin Manager) and
+`syson-mdk-backend.jar` + `syson-mdk-frontend.tgz` (Eclipse SysON). Verified with `install.sh
+--help` and `install.sh --tools all --version v0.13.0` (all five binaries installed, each
+reporting `v0.13.0`, commit `df402e904b`).
 
 ## Pick a route
 
@@ -39,7 +43,7 @@ the Python package is published through PyPI trusted publishing. Verified with `
    edits a shell profile; add the directory to `PATH` if told to. Needs `curl` or `wget`;
    `sha256sum`, `shasum` or `openssl`; `tar` only when an archive is fetched. Options go after
    `sh -s --` (environment variable equivalents in parentheses):
-   - `--version v0.12.0 | latest | nightly` (`OPENSYSML_VERSION`); `0.12.0` is accepted and
+   - `--version v0.13.0 | latest | nightly` (`OPENSYSML_VERSION`); `0.13.0` is accepted and
      prefixed with `v`
    - `--tools sysml,sysml-lsp,sysml-grpc,sysml-jupyter-kernel,sysml-mcp | all`
      (`OPENSYSML_TOOLS`); default `sysml,sysml-lsp`
@@ -68,14 +72,14 @@ the Python package is published through PyPI trusted publishing. Verified with `
    # just the language server, nightly, into ~/bin
    curl -fsSL https://opensysml.org/install.sh | sh -s -- --tools sysml-lsp --bin-dir ~/bin --version nightly
    # everything the release publishes, pinned, with the manifest signature checked
-   curl -fsSL https://opensysml.org/install.sh | sh -s -- --tools all --version v0.12.0 --verify-signature
+   curl -fsSL https://opensysml.org/install.sh | sh -s -- --tools all --version v0.13.0 --verify-signature
    # the MCP server beside the defaults, from a release that publishes it
    curl -fsSL https://opensysml.org/install.sh | sh -s -- --tools sysml,sysml-lsp,sysml-mcp
    ```
    Windows (PowerShell 5.1+, no admin): `irm https://opensysml.org/install.ps1 | iex`, with
    `-Version`, `-Tools` (same list and `all` semantics), `-InstallDir`
    (`OPENSYSML_INSTALL_DIR`), `-BaseUrl`, `-Os`/`-Arch`, `-NoPath`, `-DryRun` parameters
-   (`& ([scriptblock]::Create((irm https://opensysml.org/install.ps1))) -Tools sysml -Version v0.12.0`).
+   (`& ([scriptblock]::Create((irm https://opensysml.org/install.ps1))) -Tools sysml -Version v0.13.0`).
    Installs to `%LOCALAPPDATA%\Programs\OpenSysML` and adds it to the user PATH; prefers the
    SignPath-signed `opensysml-windows-amd64-signed.zip` when the release carries it and checks
    every executable's Authenticode signature. The zip has no solver.
@@ -102,7 +106,7 @@ the Python package is published through PyPI trusted publishing. Verified with `
    ```
    `@latest` is the newest tagged module; a command that tag lacks fails with `does
    not contain package …` (so `sysml-mcp@latest` needs v0.12.0 or newer). `@develop` builds
-   the `develop` head as a pseudo-version (`v0.12.1-0.<date>-<commit>`); `@<commit>` pins one.
+   the `develop` head as a pseudo-version (`v0.13.1-0.<date>-<commit>`); `@<commit>` pins one.
 
 5. **From a checkout.**
    ```bash
@@ -116,7 +120,7 @@ the Python package is published through PyPI trusted publishing. Verified with `
    `go build -o bin/<name> ./cmd/<name>`.
 
 Confirm with `sysml -version` (prints version, commit, build time, Go version; a checkout
-build prints `v0.11.0-<n>-g<commit>` until the 0.12.0 tag exists) and `sysml -man` for the manual page. Each binary has
+build past the tag prints `v0.13.0-<n>-g<commit>`) and `sysml -man` for the manual page. Each binary has
 `-version` and `-man`.
 
 ## Binaries the language clients download for themselves

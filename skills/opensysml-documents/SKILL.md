@@ -13,7 +13,7 @@ OpenSysML renders two kinds of thing declared *in the model*: **views** (`view d
 `view` with a `render` member — interconnection, tree, state, action, requirement, table
 views) and **documents** (`document def`s whose sections run model queries and embed
 views). Nothing is drawn by hand; change the model, re-render. Verified with
-the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`).
+the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`).
 
 ```bash
 sysml -list all model.sysml                 # documents, views, diagrams, pseudo-views by name
@@ -71,10 +71,13 @@ sysml -graphs Pkg::Rover::Drive -o drive.json model.sysml    # lowered action/st
 - Every node draws its `«keyword»` line by default (`«part def» Car`); the optional notation
   elements are opt-in through `-render-show`, comma-separated: `parameter-symbols`,
   `port-symbols`, `compartments`, `edge-labels`, `keywords`, `multiplicities`, `typings`,
-  `qualifiers` or `all` (port symbols, compartments and keywords are on by default; a wrong
+  `qualifiers`, `annotations` (0.13.0) or `all` (port symbols, compartments and keywords are on by default; a wrong
   name is refused with the list). `-render-depth N` stops at N nesting levels and marks the
   rest `nested deeper than N level; not shown`; `-render-lines splines|ortho|polyline`
-  routes edges (`ortho` through the libavoid router in a native build). Relationship edges
+  routes edges (`ortho` through the libavoid router in a native build), and
+  `-render-direction TB|LR|RL|BT` (0.13.0) sets the way a graph-shaped form flows: Mermaid,
+  DOT and D2 draw all four, PlantUML draws `TB` and `LR`, draw.io keeps its positions, text
+  and tables ignore it; an unknown direction is refused with the four. Relationship edges
   carry the graphical notation's glyphs (specialization, redefinition, subsetting, typing,
   membership), an inherited member is marked `^`, and a calculation's or action's directed
   parameters draw as pins rather than attributes.
@@ -92,8 +95,10 @@ sysml -graphs Pkg::Rover::Drive -o drive.json model.sysml    # lowered action/st
 - A run's trace is drawn with `-render-run timeline=PATH` or `sequence=PATH` (`-` is
   stdout) after `-action`/`-state`/`-advance` in the same command; the form comes from the
   extension or `-render-form`, and `svg` (a self-contained drawing) or `svg-animated` (an
-  SMIL replay of the run) are for `-render-run` only. The REPL's `%render-run` needs
-  `%trace on` before the run.
+  SMIL replay of the run) are for `-render-run` only. `-render-limit COUNT` (0.13.0)
+  bounds the spans or messages drawn, 200 by default, and a rendering cut short says so in a
+  note; it is refused without `-render-run`. The REPL's `%render-run … [limit=COUNT]` needs
+  `%trace on` or `%trace record` before the run.
 
 ## Documents
 
@@ -168,8 +173,8 @@ REPL: `%list`, `%documents`, `%views [diagrams] [kind...]`, `%view NAME`,
 `render_document`/`renderDocument` return the text of the chosen form, `drawio` included (`opensysml-python`,
 `opensysml-node`, …); HTML needs the service to advertise `render_document_html`, AsciiDoc
 `render_document_asciidoc`; a failed query inside `RenderDocument` carries a `QueryOutcome`
-error detail no 0.12.0 client decodes (its lines are in the error message); the
-`sysml-wasm` module serves `RenderView` too (`opensysml-wasm`). In nightly builds and the release after v0.12.1 a `QVTS::QueryResult` view — a query's answer written with `-as-view` — renders as a document: `-render-document Pkg::view` in any `-doc-form`, or `RenderViewRequest.form` (`markdown`, `html`, `asciidoc`, answered in `RenderViewResponse.text`) over the service, the four attributes as the header and the exposed elements as one table (`opensysml-qvts`). Jupyter shows Mermaid/HTML
+error detail only the Java client decodes through 0.13.0 (its lines are in the error message); the
+`sysml-wasm` module serves `RenderView` too (`opensysml-wasm`). In v0.13.0 and later a `QVTS::QueryResult` view — a query's answer written with `-as-view` — renders as a document: `-render-document Pkg::view` in any `-doc-form`, or `RenderViewRequest.form` (`markdown`, `html`, `asciidoc`, answered in `RenderViewResponse.text`) over the service, the four attributes as the header and the exposed elements as one table (`opensysml-qvts`). Jupyter shows Mermaid/HTML
 inline (`opensysml-jupyter`).
 
 ## Troubleshooting

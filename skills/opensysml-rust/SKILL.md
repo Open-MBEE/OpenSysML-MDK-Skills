@@ -21,30 +21,37 @@ The API is **blocking** (no async runtime required; wrap in `spawn_blocking` fro
 needed) and speaks Connect/protobuf to `sysml-grpc`; JSON is only a debugging encoding.
 
 
+**0.13.0 in this client.** `element_properties` / `element_properties_of` read an element's
+metamodel properties by their specification names (the `GetElementProperties` RPC); a symbol's
+`inherited_members()` lists its inherited members; `ConvertOptions { inherited_members: true, .. }`
+also writes the derived member lists in API JSON; `InstancePaths` is not bound in this client;
+inline queries and `QVTS::QueryResult` views are described below (capabilities `element_properties`,
+`convert_inherited_members`, `inline_document_query`, `query_result_view`).
+
 **0.12.0 in this client.** A service that requires a bearer token takes it as `Connection::external_with_token(address, token)` (a call
 without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`keep_derived`,
 `include_check_diagnostics`, `id_form` and `include_library_stubs` in the client's spelling
 (capabilities `convert_compact`, `convert_check_diagnostics`, `convert_library_stubs`);
 `render_document` takes the `asciidoc` form (`render_document_asciidoc`); an action run carries
 its trace (`action_trace`); a verdict carries its notes (`verdict_notes`). QVTS: the document-query
-call `run_document_query` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but no 0.12.0
-client decodes the `QueryOutcome` error detail — a query the model cannot answer is the service's
+call `run_document_query` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but this client
+does not decode the `QueryOutcome` error detail (through 0.13.0 only the Java client does) — a query the model cannot answer is the service's
 `failed_precondition` error whose message holds the outcome lines (`query X reads feature mass of
 …, which has no such feature`); run `sysml -run-query … -json` for the structured record
 (`opensysml-qvts`).
-In nightly builds and the release after v0.12.1, `query` / `query_oslc` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered under `QueryElement.path` (`Garage::car.wheels[2]`; empty for a declared element). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
+Since v0.13.0, `query` / `query_oslc` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered under `QueryElement.path` (`Garage::car.wheels[2]`; empty for a declared element). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
 
-In nightly builds and the release after v0.12.1, the service can write a query's answer as a `QVTS::QueryResult` view (`as_view` on `RunDocumentQueryRequest`/`QueryRequest` → `result_view.text`, capability `query_result_view`) and render one as a document (`RenderViewRequest.form`); this client does not bind either yet — use `sysml -as-view`, or call the RPC over Connect JSON (`opensysml-service`, `opensysml-qvts`).
+Since v0.13.0, the service can write a query's answer as a `QVTS::QueryResult` view (`as_view` on `RunDocumentQueryRequest`/`QueryRequest` → `result_view.text`, capability `query_result_view`) and render one as a document (`RenderViewRequest.form`); this client does not bind either yet — use `sysml -as-view`, or call the RPC over Connect JSON (`opensysml-service`, `opensysml-qvts`).
 
-Nightly builds and the release after v0.12.1 also run a query body written inline, with no
+v0.13.0 and later also run a query body written inline, with no
 `calc def` in the model: `model.run_inline_document_query("Project(…)", &[])`. The client checks the server's
 `inline_document_query` capability first (`GetServerInfo`); the named and inline forms are
 exclusive, an inline text takes no bindings, and a fault in the text is the service's
 INVALID_ARGUMENT positioned `inline query <line>:<col>` (`opensysml-qvts`).
 
-Verified against the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`) with the crate at `client/rust/opensysml` of the same checkout (`cargo
+Verified against the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`) with the crate at `client/rust/opensysml` of the same checkout (`cargo
 test -p opensysml` green with `OPENSYSML_GRPC_BINARY` pointing at that build). Anything marked
-*nightly* arrived after 0.10.1 and is in `opensysml = "0.12"` on crates.io; `opensysml = "0.10"`
+*nightly* arrived after 0.10.1 and has been on crates.io since `opensysml = "0.12"` (`"0.13"` is the current release); `opensysml = "0.10"`
 has no `check_action` (compile error), and crates.io gets no snapshot — for an unreleased commit
 use the `git = "…", branch = "develop"` or `path` dependency above. A newer client against an
 older service is
@@ -113,8 +120,7 @@ migration lives in the `migration` module (`MigrateOptions`). `load_with`/`loads
 Nightly request fields: `RunOptions { advance: Option<f64>, seed: Option<u64>, draws: Option<String>` (`"min"`,
 `"max"`, `"average"`)`, clock_step: f64, .. }` on `execute_action`/`execute_state`;
 `AnalysisOptions { tool_dry_run: true, .. }` stops a case at its first external tool call;
-`diagnostics_with_lints` selects lints (`undeclared-signal`, `port-type-mismatch`,
-`deferred-keeper-unmarked`, `rounded-real-literal`); `probe_engines()` starts each external
+`diagnostics_with_lints` selects lints (`undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal`); `probe_engines()` starts each external
 engine once (`EngineInfo.ready`/`unavailable`); `render_view_showing`'s `show` names
 (`parameter-symbols`, `port-symbols`, `compartments`, `edge-labels`, `keywords`,
 `multiplicities`, `typings`, `qualifiers`, `all`) and `render_view_bounded`'s `depth`; a

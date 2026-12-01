@@ -45,11 +45,18 @@ conn = opensysml.private('binary', '/path/to/sysml-grpc', 'timeout', 30);   % ex
 - `opensysml.capabilities(conn)` reports what the service advertises; `opensysml.lastError()`
   returns the last service error struct.
 
-Verified against the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`) with the package at `client/matlab` of the same checkout. Anything marked
-*nightly* arrived after 0.10.1 and is in the 0.12.0 package: `addpath` the `client/matlab` of a
+Checked against the 0.13.0 release service (`sysml-grpc v0.13.0`, commit `df402e904b`) and the package sources at `client/matlab` of the `v0.13.0` tag; the calls below were last run in MATLAB on the 0.12.0 release. Anything marked
+*nightly* arrived after 0.10.1 and has been in the package since 0.12.0: `addpath` the `client/matlab` of a
 checkout of the `v0.12.0` tag or newer (a `v0.10.1` checkout has no `opensysml.checkAction`) and
 run a service of the same release; a newer package against an older service raises
 `opensysml:missingCapability`.
+
+**0.13.0 in this client.** `model.elementProperties('Demo::sedan', 'inheritedFeature')` reads an
+element's metamodel properties by their specification names (the `GetElementProperties` RPC); the
+`'inheritedMembers'` option of a conversion also writes the derived member lists in API JSON;
+`InstancePaths` is not bound in this client; inline queries and `QVTS::QueryResult` views are
+described below (capabilities `element_properties`, `convert_inherited_members`,
+`inline_document_query`, `query_result_view`).
 
 **0.12.0 in this client.** A service that requires a bearer token takes it as the connection's `'token'` option (a call
 without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`keep_derived`,
@@ -57,16 +64,16 @@ without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`
 (capabilities `convert_compact`, `convert_check_diagnostics`, `convert_library_stubs`);
 `render_document` takes the `asciidoc` form (`render_document_asciidoc`); an action run carries
 its trace (`action_trace`); a verdict carries its notes (`verdict_notes`). QVTS: the document-query
-call `opensysml.runDocumentQuery` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but no 0.12.0
-client decodes the `QueryOutcome` error detail — a query the model cannot answer is the service's
+call `opensysml.runDocumentQuery` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but this client
+does not decode the `QueryOutcome` error detail (through 0.13.0 only the Java client does) — a query the model cannot answer is the service's
 `failed_precondition` error whose message holds the outcome lines (`query X reads feature mass of
 …, which has no such feature`); run `sysml -run-query … -json` for the structured record
 (`opensysml-qvts`).
-In nightly builds and the release after v0.12.1, `opensysml.query(model, 'oslc text')` / `opensysml.query(model, 'where', …)` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
+Since v0.13.0, `opensysml.query(model, 'oslc text')` / `opensysml.query(model, 'where', …)` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
 
-In nightly builds and the release after v0.12.1, the service can write a query's answer as a `QVTS::QueryResult` view (`as_view` on `RunDocumentQueryRequest`/`QueryRequest` → `result_view.text`, capability `query_result_view`) and render one as a document (`RenderViewRequest.form`); this client does not bind either yet — use `sysml -as-view`, or call the RPC over Connect JSON (`opensysml-service`, `opensysml-qvts`).
+Since v0.13.0, the service can write a query's answer as a `QVTS::QueryResult` view (`as_view` on `RunDocumentQueryRequest`/`QueryRequest` → `result_view.text`, capability `query_result_view`) and render one as a document (`RenderViewRequest.form`); this client does not bind either yet — use `sysml -as-view`, or call the RPC over Connect JSON (`opensysml-service`, `opensysml-qvts`).
 
-Nightly builds and the release after v0.12.1 also run a query body written inline, with no
+v0.13.0 and later also run a query body written inline, with no
 `calc def` in the model: `opensysml.runDocumentQuery(model, '', 'inlineQuery', 'Project(…)')`. The client checks the server's
 `inline_document_query` capability first (`GetServerInfo`); the named and inline forms are
 exclusive, an inline text takes no bindings, and a fault in the text is the service's

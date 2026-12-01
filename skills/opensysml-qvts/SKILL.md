@@ -1,6 +1,6 @@
 ---
 name: opensysml-qvts
-description: Write and run QVTS (Query, View, Transformation for SysML v2) queries with OpenSysML — author `calc def … :> Query` queries over the bundled `DocumentQueries` library (Named, Descendants, WhereType, WhereFeature, Project, OrderBy, Differ, Verdicts, reflection over metamodel properties), run them with `sysml -run-query`, `%run-query`, the `RunDocumentQuery` RPC and the MCP `run_document_query` tool, read the three QVTS outcomes (a value, a path error, a model error), their `-json` records and tables, tolerate missing features, feed query rows into document tables, and know the behaviours OpenSysML 0.12.0 still documents as limits. Use when a task asks a model a question that should return rows, when `-run-query` exits 2 with `path error at …`, when a query returns zero rows and you need to know whether that is an answer or a failure, or when a report needs a query-backed table.
+description: Write and run QVTS (Query, View, Transformation for SysML v2) queries with OpenSysML — author `calc def … :> Query` queries over the bundled `DocumentQueries` library (Named, Descendants, WhereType, WhereFeature, Project, OrderBy, Differ, Verdicts, reflection over metamodel properties), run them with `sysml -run-query`, `%run-query`, the `RunDocumentQuery` RPC and the MCP `run_document_query` tool, read the three QVTS outcomes (a value, a path error, a model error), their `-json` records and tables, tolerate missing features, feed query rows into document tables, and know the behaviours OpenSysML 0.13.0 still documents as limits. Use when a task asks a model a question that should return rows, when `-run-query` exits 2 with `path error at …`, when a query returns zero rows and you need to know whether that is an answer or a failure, or when a report needs a query-backed table.
 license: Apache-2.0
 metadata:
   project: OpenSysML
@@ -10,7 +10,7 @@ metadata:
 # QVTS queries with OpenSysML
 
 QVTS (Query, View, Transformation for SysML v2) is the Open-MBEE specification of model
-queries that either **answer** or **fail for a stated reason**. OpenSysML 0.12.0 implements
+queries that either **answer** or **fail for a stated reason**. OpenSysML 0.13.0 implements
 its query part: a query is a `calc def` specializing `DocumentQueries::Query` built from the
 operations of the bundled `OpenSysML Libraries/DocumentQueries.sysml` library, and every
 run ends in exactly one of three outcomes (QVTS-Core §3; cite the section, the specification
@@ -22,8 +22,7 @@ text itself is not redistributed here):
 | **path error** | The *query* is wrong about the model: a name, feature, metaclass, relationship kind or column the model does not provide | `sysml: query X …` then `path error at <Step>(…)` lines, one per failing element | `2` |
 | **model error** | The *model* violates a constraint the query needs: an ambiguous name, a duplicate key | `sysml: query X names 2 elements …` (a finding; a model error at a step) | `2` |
 
-Verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from
-`release/0.12.0`). The models and queries used below are copied from OpenSysML's
+Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`). The models and queries used below are copied from OpenSysML's
 `examples/qvts/` into [references/examples/](references/examples/) (Apache-2.0):
 `lander.sysml` (a lander with payload masses), `duplicates.sysml` (a package declaring
 `repeated` twice) and `queries.sysml` (package `QVTSDemo`). The OpenSysML handbook page is
@@ -63,7 +62,7 @@ several values takes a sequence (`qualifiedName = ("A::x", "A::y")`). A query ma
 `in` parameters; `-run-query` binds them as `name=expression`, and an object created by
 `-instantiate` in the same run is bound by its name.
 
-In nightly builds and the release after v0.12.1 a query need not be authored in a file: every
+In v0.13.0 and later a query need not be authored in a file: every
 run-query surface also takes the query *body* inline — one expression over the same operations,
 compiled and run through the same path as a named query, in the loaded model's context (the
 library imported, the model's names, the session's objects behind `Objects`/`Verdicts`/`States`/
@@ -129,7 +128,7 @@ Limits.) Other surfaces:
   name is not a query. A query that fails attaches a `QueryOutcome` error detail
   (`kind` `pathError`|`modelError`, `step`, `failures[] {step, expected, frontier {at,
   members, features, kinds, nearest}}`, `findings[] {step, element, constraint, observed}`,
-  `path_failures[]`); in nightly builds and the release after v0.12.1 the wire detail holds
+  `path_failures[]`); since v0.13.0 the wire detail holds
   the first eight failures/findings/path failures (`failuresTotal`/`findingsTotal`/
   `pathFailuresTotal` count them all) and each frontier list at most eight names (nearest
   spellings first) with the whole count in `membersTotal`/`featuresTotal`/`kindsTotal`, while
@@ -144,7 +143,7 @@ Limits.) Other surfaces:
   (API & Services Query with `orderBy`); `render_document`/`render_model_document` for
   documents (`opensysml-mcp`).
 - **OSLC text and the API `Query`** (`sysml -query`, `%query`, the `Query` RPC, the MCP
-  `query` tool, every client's `query`): in nightly builds and the release after v0.12.1 these
+  `query` tool, every client's `query`): since v0.13.0 these
   are translators into the same plans — `rdf:type`/`@type` → `WhereType`, `sysml:name` →
   `WhereName`, any other metamodel property → `WhereFeature(tolerate)`, `oslc.select` →
   `Project`, `oslc.orderBy` → `OrderBy`, `oslc.searchTerms` → `WhereText`, `rdf:type=elmt:<id>`
@@ -158,14 +157,14 @@ Limits.) Other surfaces:
   `model.run_document_query(inline_query=expr)`, Node/Java `runInlineDocumentQuery(expr)`, Go
   `RunInlineDocumentQuery(ctx, model, expr, bindings...)`, Rust
   `run_inline_document_query(expr, &[])`, Julia `run_document_query(model; inline_query=expr)`,
-  MATLAB `runDocumentQuery(model, '', 'inlineQuery', expr)` — but in 0.12.0 **none
-  decodes the `QueryOutcome` detail** — a failed query surfaces as the service's status error
+  MATLAB `runDocumentQuery(model, '', 'inlineQuery', expr)` — but through 0.13.0 **only
+  the Java client decodes the `QueryOutcome` detail** (a `QueryOutcomeException`); in the others a failed query surfaces as the service's status error
   with the outcome lines in its message, not as a typed result. Parse the CLI's `-json` when a
   pipeline needs the structured record.
 
 ## Writing the answer as a view
 
-In nightly builds and the release after v0.12.1 every query surface can write its answer as one
+In v0.13.0 and later every query surface can write its answer as one
 `QVTS::QueryResult` view (the bundled `OpenSysML Libraries/QVTS.sysml`: `enum def Outcome
 { established; pathError; modelError; }` and `view def QueryResult` with `query`, `source`,
 `outcome`, `provenance`):
@@ -285,7 +284,7 @@ When rows legitimately differ in shape, say so in the query instead of dropping 
 `cabinEngine … mass = (none)`), and `WhereFeature(…, tolerate = true)` drops the row whose
 feature is absent instead of failing (`ToleratedMassFilter`: `cabin` and `engine`, 2 rows).
 Without `tolerate` a missing feature is always a path error (QVTS-Core §3.3). Tolerated cells
-are not marked apart from unvalued ones in 0.12.0 output.
+are not marked apart from unvalued ones in 0.13.0 output.
 
 ## Query-backed documents
 
@@ -332,10 +331,11 @@ sysml lander.sysml -convert ttl -o lander.ttl                                # t
 `mass` with `Column(name = "mass", cell = { in row : Lander::Payload; row.mass + 1.0 })` —
 and lists the rows whose `mass` differs; a misspelled `key` is the `unknown-column` path error.
 
-## Limits in 0.12.0 (documented in `docs/guide/qvts.md`)
+## Limits in 0.13.0 (documented in `docs/guide/qvts.md`)
 
-- An unknown metaclass in `WhereType`, an unknown property name, an unknown relationship kind
-  or direction exits `2` with the message but **no** `outcome` record in `-json`.
+- An unknown metaclass in `WhereType`, an unknown relationship kind or direction exits `2`
+  with the message but **no** `outcome` record in `-json`; an unknown property name is, since
+  0.13.0, a path error naming the nearest spelling.
 - `Named` with several missing names reports only the first.
 - `OrderBy(missing = "error")` reports it could not evaluate, without an outcome record.
 - A successful query has no `outcome: value` member; the presence of `table` is the signal.

@@ -1,6 +1,6 @@
 ---
 name: opensysml-lsp
-description: Wire the `sysml-lsp` language server into editors and coding agents — VS Code (opensysml-sysml.vsix), OpenCode, Neovim or any LSP client — over stdio, configure strict conformance, lint and library-root settings, let it find the installed projects a `.project.json` or `.kpar` project uses, and understand the experimental `opensysml/*` methods (rendering, document rendering, stdlib content, model edits, debugging). Use when setting up SysML v2 editing support, when an agent harness should get live diagnostics for .sysml/.kerml files, or when the server starts but reports nothing. An agent that wants tools to call rather than an editor protocol uses `sysml-mcp` (see opensysml-mcp).
+description: Wire the `sysml-lsp` language server into editors and coding agents — VS Code (opensysml.vsix), OpenCode, Neovim or any LSP client — over stdio, configure strict conformance, lint and library-root settings, let it find the installed projects a `.project.json` or `.kpar` project uses, and understand the experimental `opensysml/*` methods (rendering, document rendering, stdlib content, model edits, debugging). Use when setting up SysML v2 editing support, when an agent harness should get live diagnostics for .sysml/.kerml files, or when the server starts but reports nothing. An agent that wants tools to call rather than an editor protocol uses `sysml-mcp` (see opensysml-mcp).
 license: Apache-2.0
 metadata:
   project: OpenSysML
@@ -16,8 +16,13 @@ workspace and resolves names across all its files, so cross-file references work
 editor even though the CLI loads only the files named.
 
 Install it with any route in `opensysml-install` (`--tools sysml-lsp`); the Go route is
-`go install github.com/Open-MBEE/OpenSysML/cmd/sysml-lsp@latest`. Verified against the 0.12.0
-release build (`sysml-lsp v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`). New in
+`go install github.com/Open-MBEE/OpenSysML/cmd/sysml-lsp@latest`. Verified against the 0.13.0
+release (`sysml-lsp v0.13.0`, commit `df402e904b`). New in 0.13.0: a hover lists the element's
+named members after its signature and documentation (settings `hoverMemberLimit`, default
+`10`, `0` leaves the summary out; `hoverInheritedMembers`, default `false`, adds inherited
+members grouped by the type they come from); the `port-type-mismatch` lint is withdrawn, so
+remove it from `disabledLints`; `show` takes `annotations`; and the repository ships an Emacs
+package (`editors/emacs`: `sysml-mode`, `kerml-mode`). New in
 0.12.0: formatting lays statements out one per line unless the `keepLineBreaks` setting (CLI
 `-keep-line-breaks`) keeps the author's; notebook cells (`notebookDocument/*`) are served, so
 a `.ipynb` of SysML cells gets diagnostics, completion and hover in VS Code; library documents
@@ -37,7 +42,7 @@ sysml-lsp -strict                 # strict OMG conformance for every document
 sysml-lsp -no-record-cache        # parse everything, read and write no interface record (also OPENSYSML_RECORD_CACHE=0)
 sysml-lsp -library-root /path/to/store   # where installed projects are, besides the project's own lib/ and .sysand/lib; repeatable or PATH-separated
 sysml-lsp -keep-line-breaks       # formatting keeps the author's line breaks (the keepLineBreaks setting)
-sysml-lsp -version                # sysml-lsp v0.12.0…; -help, -man
+sysml-lsp -version                # sysml-lsp v0.13.0…; -help, -man
 ```
 
 `-library-root` adds to `OPENSYSML_LIBRARY_ROOTS`; a client can also send the `libraryRoots`
@@ -51,6 +56,8 @@ without shutdown or a protocol error, 2 when the command line could not be acted
 | `sysml.strictConformance` (bool) | Same as `-strict`; `nonstandard-notation` becomes an error |
 | `sysml.disabledLints` (string[]) | Lint codes to drop, e.g. `["undeclared-signal"]` |
 | `sysml.enabledLints` (string[]) | Opt-in lints to report, e.g. `["rounded-real-literal"]` |
+| `sysml.hoverMemberLimit` (integer, default `10`) | 0.13.0: the most members a hover lists after the signature and documentation; the rest are counted in a closing `… N more members` line; `0` leaves the summary out |
+| `sysml.hoverInheritedMembers` (bool, default `false`) | 0.13.0: also list inherited members, grouped under the qualified name of the type each comes from, nearest first; the limit counts owned and inherited together |
 | `sysml.libraryRoots` (string[]) | Directories to look for installed projects under, besides the workspace project's `.sysand/lib`; relative to each workspace folder; a root may hold directories or `.kpar` archives at any depth. Replaces the list; `[]` drops the extra roots and re-indexes |
 
 Each setting is read from `initialize`'s `initializationOptions` and from
@@ -81,11 +88,13 @@ Environment variables apply as for the CLI (`OPENSYSML_LIBRARY_PATH`, budgets; s
 ## VS Code
 
 The extension lives in `editors/vscode` of the OpenSysML repository and is published as a
-VSIX on the nightly release, not on the Marketplace:
+VSIX on every tagged release from 0.13.0 (and on the nightly release), not on the Marketplace.
+The extension id is `open-mbee.opensysml` since 0.13.0; uninstall the old one first
+(`code --uninstall-extension open-mbee.opensysml-sysml`):
 
 ```bash
-curl -fsSLO https://github.com/Open-MBEE/OpenSysML/releases/download/nightly/opensysml-sysml.vsix
-code --install-extension opensysml-sysml.vsix
+curl -fsSLO https://github.com/Open-MBEE/OpenSysML/releases/latest/download/opensysml.vsix
+code --install-extension opensysml.vsix
 ```
 
 or build it: `cd editors/vscode && npm install && npm run package`. It finds `sysml-lsp`
@@ -100,7 +109,8 @@ on `PATH`; pin a specific binary with `.vscode/settings.json`:
 ```
 
 Extension settings use the `opensysml.*` prefix (`server.path`, `server.args`,
-`server.enabled`, `trace.server`, `diagram.autoOpen`, `diagram.style`); the server's own
+`server.enabled`, `trace.server`, `diagram.autoOpen`, `diagram.style`, and since 0.13.0
+`hover.memberLimit`, `hover.inheritedMembers`); the server's own
 settings keep the `sysml.*` prefix above and are passed through unchanged.
 
 Beyond LSP it adds a diagram panel (renders views via the server), a standard-library

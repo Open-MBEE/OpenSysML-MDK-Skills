@@ -41,29 +41,38 @@ print(model.eval("mass", subject="Vehicles::myCar"))   # 1300.0 (plain Python va
   (`opensysml-service`).
 
 
+**0.13.0 in this client.** `model.element_properties("Demo::sedan", "inheritedFeature")` (or
+`name=`/`id=`) reads an element's metamodel properties by their specification names (the
+`GetElementProperties` RPC); `model.instance_paths(instance)` and `instance.paths()` list every
+root-relative path reaching an object; `convert(..., inherited_members=True)` also writes the
+derived inherited and imported member lists in API JSON; inline queries and `QVTS::QueryResult`
+views are described below (capabilities `element_properties`, `instance_paths`,
+`convert_inherited_members`, `inline_document_query`, `query_result_view`; each call is refused
+before it is sent when the service does not advertise its capability).
+
 **0.12.0 in this client.** A service that requires a bearer token takes it as `token=` on `opensysml.connect(host, port, …)` (a call
 without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`keep_derived`,
 `include_check_diagnostics`, `id_form` and `include_library_stubs` in the client's spelling
 (capabilities `convert_compact`, `convert_check_diagnostics`, `convert_library_stubs`);
 `render_document` takes the `asciidoc` form (`render_document_asciidoc`); an action run carries
 its trace (`action_trace`); a verdict carries its notes (`verdict_notes`). QVTS: the document-query
-call `model.run_document_query(query_id, bindings=)` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but no 0.12.0
-client decodes the `QueryOutcome` error detail — a query the model cannot answer is the service's
+call `model.run_document_query(query_id, bindings=)` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but this client
+does not decode the `QueryOutcome` error detail (through 0.13.0 only the Java client does) — a query the model cannot answer is the service's
 `failed_precondition` error whose message holds the outcome lines (`query X reads feature mass of
 …, which has no such feature`); run `sysml -run-query … -json` for the structured record
 (`opensysml-qvts`).
-In nightly builds and the release after v0.12.1, `model.query(oslc=…)` / `model.query(where=…, select=…)` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered under `QueryElement.path` (`Garage::car.wheels[2]`; empty for a declared element). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
+Since v0.13.0, `model.query(oslc=…)` / `model.query(where=…, select=…)` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered under `QueryElement.path` (`Garage::car.wheels[2]`; empty for a declared element). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
 
-In nightly builds and the release after v0.12.1, `model.run_document_query(query_id, as_view=True)` (also with `inline_query=`) and `model.query(oslc=…, as_view=True)` also answer the result as a `QVTS::QueryResult` view: `.result_view` on the `DocumentQueryResult`/`QueryElements` holds its SysML text, and the error a failed query raises carries `.result_view` too (`Outcome::pathError`/`modelError`). `model.render_view(name, form="markdown")` (`html`, `asciidoc`) writes such a view as a document of its header and rows into `RenderedView.text` (capability `render_view_form` too), its four attributes in `RenderedView.header` (`RenderHeaderField(name, value)`). Check `opensysml.CAPABILITY_QUERY_RESULT_VIEW` (`query_result_view`) first (`opensysml-qvts`).
+Since v0.13.0, `model.run_document_query(query_id, as_view=True)` (also with `inline_query=`) and `model.query(oslc=…, as_view=True)` also answer the result as a `QVTS::QueryResult` view: `.result_view` on the `DocumentQueryResult`/`QueryElements` holds its SysML text, and the error a failed query raises carries `.result_view` too (`Outcome::pathError`/`modelError`). `model.render_view(name, form="markdown")` (`html`, `asciidoc`) writes such a view as a document of its header and rows into `RenderedView.text` (capability `render_view_form` too), its four attributes in `RenderedView.header` (`RenderHeaderField(name, value)`). Check `opensysml.CAPABILITY_QUERY_RESULT_VIEW` (`query_result_view`) first (`opensysml-qvts`).
 
-Nightly builds and the release after v0.12.1 also run a query body written inline, with no
+v0.13.0 and later also run a query body written inline, with no
 `calc def` in the model: `model.run_document_query(inline_query="Project(…)")` (keyword only; exclusive with `query_id`), guarded by `CAPABILITY_INLINE_DOCUMENT_QUERY`. The client checks the server's
 `inline_document_query` capability first (`GetServerInfo`); the named and inline forms are
 exclusive, an inline text takes no bindings, and a fault in the text is the service's
 INVALID_ARGUMENT positioned `inline query <line>:<col>` (`opensysml-qvts`).
 
-Verified against the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`) with the client installed from `client/python` of the same checkout.
-Rows marked *nightly* arrived after 0.10.1 and are in `opensysml==0.12.0` on PyPI: the
+Verified against the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`) with the client installed from `client/python` of the same checkout.
+Rows marked *nightly* arrived after 0.10.1 and have been on PyPI since `opensysml==0.12.0` (`opensysml==0.13.0` is the current release): the
 `opensysml==0.10.1` package has no `check_action` (`AttributeError`), whatever service it talks
 to. For an unreleased commit install the night's client by
 exact version (`pip install opensysml==<next>.dev<yyyymmdd>`, listed in PyPI's release history;

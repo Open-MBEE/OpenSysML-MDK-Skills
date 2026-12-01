@@ -33,7 +33,7 @@ printf '%%load vehicle.sysml\n%%instantiate Vehicles::myCar\n%%eval myCar.mass\n
 ```
 
 Pass `-strict` to load under strict conformance; the banner goes to stderr. Verified with
-the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`).
+the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`).
 
 ## Session and model commands
 
@@ -48,9 +48,9 @@ the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0
 | `%builtins` | List the bundled standard-library packages |
 | `%save FILE` | Write the live model (`.sysml`, `.ttl`, `.json` by extension) |
 | `%clear` | Drop the model and all objects |
-| `%strict [on\|off]`, `%lint [CODE on\|off]`, `%verbosity quiet\|normal\|debug`, `%trace on\|off` | Session settings; `%lint` alone lists the lints and their state |
+| `%strict [on\|off]`, `%lint [CODE on\|off]`, `%verbosity quiet\|normal\|debug`, `%trace on\|off\|record` | Session settings; `%trace record` (0.13.0) keeps the trace for `%render-run` without printing it; `%lint` alone lists the lints and their state |
 | `%explain-code [CODE...]` | Explain a diagnostic code (`unresolved: error (name-resolution)` …, with the specification clause); bare, list every code |
-| `%query OSLC` | OSLC Query text over the session's model (`%query oslc.where=rdf:type=sysml:PartUsage and sysml:owner{sysml:name="Car"}&oslc.select=sysml:name`); in nightly builds and the release after v0.12.1 it runs as a document-query plan, and `rdf:type=elmt:<id>` (`elmt:Garage__Wheel`, the RDF export's id of the qualified name) selects the objects `%instantiate` created of that element, each printed under its path — `Garage::car.wheels[1]  Garage::Car::wheels  PartUsage  sysx:pressure=30` — with `sysx:<feature>` reading the object's own features; an unknown property is refused naming the nearest (`error: query %query references unknown property pressur — did you mean pressure?`), OSLC `or` with `OSLC Query has no "or"`; `%run-query NAME [p=expr...]` runs a QVTS query (a `calc def … :> DocumentQueries::Query`) and prints its rows, or the `path error at …`/model-error lines when the model cannot answer it (`opensysml-qvts`) |
+| `%query OSLC` | OSLC Query text over the session's model (`%query oslc.where=rdf:type=sysml:PartUsage and sysml:owner{sysml:name="Car"}&oslc.select=sysml:name`); since v0.13.0 it runs as a document-query plan, and `rdf:type=elmt:<id>` (`elmt:Garage__Wheel`, the RDF export's id of the qualified name) selects the objects `%instantiate` created of that element, each printed under its path — `Garage::car.wheels[1]  Garage::Car::wheels  PartUsage  sysx:pressure=30` — with `sysx:<feature>` reading the object's own features; an unknown property is refused naming the nearest (`error: query %query references unknown property pressur — did you mean pressure?`), OSLC `or` with `OSLC Query has no "or"`; `%run-query NAME [p=expr...]` runs a QVTS query (a `calc def … :> DocumentQueries::Query`) and prints its rows, or the `path error at …`/model-error lines when the model cannot answer it (`opensysml-qvts`) |
 | `%repo [URL]`, `%projects`, `%publish [-d] [--project=P] [--branch=B] NAME` | SysML v2 API repository workflow (`FLEXO_SYSMLV2_URL`, token in `FLEXO_INTEROP_TOKEN`) |
 | `%quit` (also `%exit`) | Exit |
 
@@ -60,6 +60,7 @@ the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0
 %instantiate Vehicles::myCar          # object #1 of the usage (or of a definition)
 %instances                            # list live objects with their ids
 %features myCar [all|depth N] [json]  # feature values of an object; json writes the object graph as the API does
+%metadata Pkg::Car | myCar | car.fl   # 0.13.0: metadata annotating an element (`about` annotations included) or an object's usage and the types it specializes, with each feature's value, `(default)` or <unset>
 %eval myCar.mass                      # expression in the model scope
 %eval in myCar : mass * 2.0           # expression evaluated inside an object
 %invoke myCar <op> [<expr>...]        # call an operation on an object
@@ -80,7 +81,7 @@ the values the result holds in its effective multiplicity: `2 + 2` answers `4`, 
 %satisfy [name]                       # all `satisfy ... by ...` assertions, or one
 %check NAME                           # bounded model checking (needs an SMT solver)
 %explain NAME                         # ask the SMT solver which conditions of an assertion fail (not %explain-code)
-%solve NAME | %configure NAME [v=variant...] | %optimize NAME   # SMT-backed
+%solve NAME | %configure NAME [v=variant...] [all [N]] [-json] | %optimize NAME [-json]   # SMT-backed; -json (0.13.0) writes one JSON document (command, reports[] with subject, status, solver, values, optima/selections, lines) and no prose
 %engines [probe] | %engine NAME|auto|all                        # choose analysis engine
 %check-property NAME | %check-diverge | %check-input | %check-assume | %check-witness DIR | %check-bounds depth=N states=N unroll=N timeout=DUR
 %replay WITNESS                       # replay a counterexample from %check-witness
@@ -126,7 +127,7 @@ the set)`.
 %render NAME drawio                   # the diagrams.net (draw.io) file on stdout
 %viz [--view=TREE|STATE|...] [--style=S...] [form] NAME...   # draw elements with no view declared
 %render-document NAME [mermaid|dot|plantuml|d2 [pilot|cameo]]
-%render-run timeline|sequence [form] [link=T]   # diagram of the recorded run (needs %trace on before the run)
+%render-run timeline|sequence [form] [link=T] [limit=N]   # diagram of the recorded run (needs %trace on or %trace record before the run; limit=, 0.13.0, bounds the spans or messages drawn, 200 by default)
 ```
 
 `%render` prints the text form by default (`V::carTree - tree rendering (render
@@ -149,7 +150,7 @@ documents can need external tools; see `opensysml-documents`.
   such feature`: the query is wrong about the model (a path error), not the session — the
   `nearest:` hint names the spelling; `returned 0 rows` is a valid empty answer.
 - `%run-query -as-view NAME [p=expr…]`, `%run-query -as-view inline <expression>` and
-  `%query -as-view OSLC` (nightly builds and the release after v0.12.1) print the answer as a
+  `%query -as-view OSLC` (since v0.13.0) print the answer as a
   `QVTS::QueryResult` view in place of the rows or matches (`opensysml-qvts`).
 - `%run-query inline <expression>` runs the body without a named query; the word `inline` is
   only the inline form when what follows is an expression — `%run-query inline root=car`

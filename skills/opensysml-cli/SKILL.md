@@ -18,9 +18,8 @@ together, so one file's reference to a package another declares resolves; a root
 `SI`, ...) is bundled and always available to `import`.
 
 Install first if `sysml -version` fails (see `opensysml-install`). `sysml -man` is the full
-manual; `sysml -help` lists every flag. Verified with the 0.12.0 release build
-(`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`); everything below is in
-0.12.0 unless a release is named.
+manual; `sysml -help` lists every flag. Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); everything below is in
+0.13.0 unless a release is named.
 
 ## Exit status is the verdict
 
@@ -61,8 +60,9 @@ sysml -validate=Pkg::car -instantiate Pkg::car model.sysml      # check every as
 ```
 
 A clean run prints `✓ package Vehicles` per root package and `✓ model.sysml: no errors`.
-Lints that are on by default: `undeclared-signal`, `port-type-mismatch`,
-`deferred-keeper-unmarked`; opt-in: `rounded-real-literal`. `-validate=<object>` reports
+Lints that are on by default: `undeclared-signal`, `deferred-keeper-unmarked`; opt-in:
+`rounded-real-literal`. (`port-type-mismatch` was withdrawn in 0.13.0: `-disable-lint
+port-type-mismatch` is now a usage error, so drop it from scripts.) `-validate=<object>` reports
 `? <object> states no assertion to validate` (exit `2`) when the object has nothing to check.
 
 ### Reports for CI (`-format`, `-o`, `-baseline`)
@@ -91,7 +91,7 @@ repository root) installs a release and runs `sysml -validate`; inputs `path`, `
 `install`, `upload-sarif`, `sarif-file`; outputs `exit-code` and `sarif-file`:
 
 ```yaml
-- uses: Open-MBEE/OpenSysML@v0.12.0
+- uses: Open-MBEE/OpenSysML@v0.13.0
   with:
     path: model/
     warnings-as-errors: "true"
@@ -137,14 +137,14 @@ model-error finding (`names 2 elements …`, the model is ambiguous); a paramete
 unbound is refused with `query X requires binding root`. Authoring, outcomes and the JSON
 records are in `opensysml-qvts`.
 
-`-run-inline-query EXPR` (nightly builds and the release after v0.12.1) runs the query body
+`-run-inline-query EXPR` (since v0.13.0) runs the query body
 itself — one `DocumentQueries` expression, no `calc def` — through the same compiler and
 executor, with the same `✓`/outcome lines and `-json` record (the subject is the expression).
 It is repeatable and runs in order with `-run-query`; an inline text takes no bindings. A parse
 or plan fault is reported as `inline query <line>:<col>: …` with a caret into the text, exit 2, and is
 never a model diagnostic.
 
-`-as-view FILE` (nightly builds and the release after v0.12.1) writes the answer of each
+`-as-view FILE` (since v0.13.0) writes the answer of each
 `-run-query`, `-run-inline-query` or `-query` as a `QVTS::QueryResult` view into `FILE` beside
 the usual report (`wrote FILE (QueryResult view, N bytes)`); `-as-view -` prints the view in
 place of the rows. A failed query still writes its view (`Outcome::pathError`/`modelError`)
@@ -154,7 +154,7 @@ and still exits 2 (`opensysml-qvts`).
 `oslc.where` terms) and prints one line per element — `Garage::Car::wheels  PartUsage
 sysml:name=wheels  sysml:owner{sysml:qualifiedName}=Garage::Car` — in the query's own spelling;
 it runs alone (not with checks, `-eval`, `-instantiate`, `-render*`, `-json`, `-output`). In
-nightly builds and the release after v0.12.1 it is compiled to a document-query plan and run by the
+v0.13.0 and later it is compiled to a document-query plan and run by the
 QVTS evaluator (`docs/reference/oslc-query.md`): `rdf:type=sysml:<Metaclass>` selects declared
 elements; `sysml:<property>` is any property the metamodel declares, read reflectively and compared
 typed; `sysx:multiplicityLower`/`sysx:multiplicityUpper` are the evaluator's own (`*` is infinity;
@@ -259,13 +259,15 @@ service's `action_trace` capability answers.
 ## Other operations (each has its own skill)
 
 - Conversion/export: `-convert sysml|kerml|ttl|api-json [-id qualified|uuid]
-  [-keep-line-breaks] [-include-library-stubs] -o OUT` (`opensysml-convert-rdf`); `-convert
-  sysml` lays the notation out one statement per line unless `-keep-line-breaks` keeps the
-  source's.
+  [-keep-line-breaks] [-include-library-stubs] [-inherited-members] -o OUT`
+  (`opensysml-convert-rdf`); `-convert sysml` lays the notation out one statement per line
+  unless `-keep-line-breaks` keeps the source's; `-inherited-members` (0.13.0, `api-json`
+  only) also writes each Namespace's and Type's derived inherited and imported member lists.
 - SysML v1 migration: `-migrate sysml -o OUT model.xmi` (`opensysml-migrate-v1`).
 - Documents and diagrams: `-render-document NAME -doc-form markdown|html|pdf|asciidoc`, `-render VIEW`
-  with `-render-form`, `-render-show`, `-render-depth`, `-render-lines`, `-render-run
-  timeline|sequence=PATH`, `-list [-list-kind KIND]` (`opensysml-documents`). `-render-form
+  with `-render-form`, `-render-show`, `-render-depth`, `-render-lines`, `-render-direction
+  TB|LR|RL|BT` (0.13.0), `-render-run timeline|sequence=PATH` with `-render-limit COUNT`
+  (0.13.0; 200 spans or messages by default), `-list [-list-kind KIND]` (`opensysml-documents`). `-render-form
   drawio -o view.drawio` writes an editable diagrams.net (draw.io) file — name the form, the
   `-o` extension does not choose it; a sequence view and `-diagram-form` refuse it. `sysml model.sysml
   -import-diagram view.drawio [-view NAME] [-dry-run]` reads the file back after an edit in

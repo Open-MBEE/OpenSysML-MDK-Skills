@@ -35,7 +35,7 @@ sysml -engines            # table: name, kind, protocol, authority, answers, sta
 sysml -engines -probe     # also start each external engine, compare its `describe` to the manifest
 ```
 
-Verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`); a `tool:` engine's manifest details follow the table (`tool:fmi: tool`).
+Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); a `tool:` engine's manifest details follow the table (`tool:fmi: tool`).
 
 ```text
 engine    kind      protocol  authority  answers                     status
