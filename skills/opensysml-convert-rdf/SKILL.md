@@ -70,9 +70,12 @@ workflow is summarised in `opensysml-cli`.
   states. `-include-implied` with `-convert ttl` or `api-json` of a model in the notation
   adds the model's implied relationships (KerML 8.3.2.1) — each implied specialization,
   redefinition, type featuring and binding connector as an element stating `isImplied`
-  true, with the elements held for it — and every element states `isImpliedIncluded` true.
-  Their ids extend the owner's (`P__A_impliedspecialization0`), and the output reads back
-  and round-trips. With `-convert sysml|kerml` they are left out and a `note:` on stderr
+  true, with the elements held for it — and every element of the model states
+  `isImpliedIncluded` true (in Turtle the library-reference stubs, `isLibraryElement` true,
+  omit it). Their ids extend the owner's (`P__A_impliedspecialization0`). Turtle reads back
+  byte-identically; API JSON reads back with the same elements and implied relationships,
+  its first read-back adding a `sysx:mappingPropertyOrder` key on the held-snapshot
+  elements, after which it is stable. With `-convert sysml|kerml` they are left out and a `note:` on stderr
   says so, the notation having no form for an implied relationship. The flag is refused
   without `-convert`, for input that is a graph (`.ttl`, `.json`), where the input or
   `-o` is a repository branch, and with `-interchange` (its document carries no marker to
