@@ -24,6 +24,7 @@ sysml model.sysml -convert api-json -o model.json  # notation → API JSON
 sysml model.json  -convert sysml -o model.sysml    # API JSON → notation
 sysml model.sysml -convert ttl                     # to stdout
 sysml model.sysml -convert ttl -id uuid            # derived element ids as UUIDs instead of qualified names
+sysml model.sysml -convert ttl -include-implied    # implied relationships written as elements (also api-json, not -interchange)
 sysml export.dat  -convert sysml -from ttl         # -from names the input format when the extension does not
 sysml model.sysml -convert kerml -o model.kerml    # KerML notation; -o reports: wrote model.kerml (sysml, 580 bytes)
 ```
@@ -64,6 +65,23 @@ workflow is summarised in `opensysml-cli`.
 - **Ids**: `-id qualified` (default) spells a derived element id from the qualified name,
   `-id uuid` as a UUID; pick one and keep it across a pipeline, since the other side keys
   on it.
+- **Implied relationships** (nightly builds and the release after v0.13.0; verified with
+  `sysml v0.13.0-787-ga1c4c95ced`): by default the output holds only what the notation
+  states. `-include-implied` with `-convert ttl` or `api-json` of a model in the notation
+  adds the model's implied relationships (KerML 8.3.2.1) — each implied specialization,
+  redefinition, type featuring and binding connector as an element stating `isImplied`
+  true, with the elements held for it — and every element of the model states
+  `isImpliedIncluded` true (in Turtle the library-reference stubs, `isLibraryElement` true,
+  omit it). Their ids extend the owner's (`P__A_impliedspecialization0`). Turtle reads back
+  byte-identically; API JSON reads back with the same elements and implied relationships,
+  its first read-back adding a `sysx:mappingPropertyOrder` key on the held-snapshot
+  elements, after which it is stable. With `-convert sysml|kerml` they are left out and a `note:` on stderr
+  says so, the notation having no form for an implied relationship. The flag is refused
+  without `-convert`, for input that is a graph (`.ttl`, `.json`), where the input or
+  `-o` is a repository branch, and with `-interchange` (its document carries no marker to
+  read them back by); a conversion that could only write part of an element's
+  implied relationships fails and names the position. Clients and the service have no
+  such option yet.
 - **Exit status**: `0` written, `2` refused or usage error. Nothing is written on refusal.
   The experimental notice goes to stderr (`note: RDF conversion — Turtle and the API's JSON
   element form alike — is experimental: ...`); the output is on stdout or in `-o`.
