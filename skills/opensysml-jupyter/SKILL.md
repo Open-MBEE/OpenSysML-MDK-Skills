@@ -40,8 +40,7 @@ The kernelspec names the binary's absolute path, `display_name` `SysML v2 (OpenS
 `language` `sysml` and `interrupt_mode` `message` (interrupts go over the control channel,
 so Windows is interrupted the same way). Exit statuses: `0` normal shutdown, `1` a channel
 could not be bound, `2` a command-line or connection-file error. Verified with
-`sysml-jupyter-kernel` from the 0.12.0 release build (`v0.11.0-1980-g72c5b132f`, built from
-`release/0.12.0`). A `= …` result shows the values a result holds in its effective
+`sysml-jupyter-kernel` from the 0.13.0 release (`v0.13.0`, commit `df402e904b`). A `= …` result shows the values a result holds in its effective
 multiplicity (`[4]` for a calc returning `[0..*]`, `4` for `2 + 2`); `%run-query NAME` prints a
 QVTS query's rows or its `path error at …` lines (`opensysml-qvts`); a root namespace no cell
 declares is looked for under the notebook's directory (`%workspace`). In VS Code, `sysml-lsp`

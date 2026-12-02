@@ -131,5 +131,5 @@ passed. `-format sarif|junit`, `-baseline FILE` (suppress known findings) and
 `-warnings-as-errors` and the composite GitHub Action `Open-MBEE/OpenSysML@<tag>` run the
 validation gate (`opensysml-cli`); `-run-query … -json` gates a QVTS query the same way
 (`table` present = answered, `outcome` present = failed; `opensysml-qvts`). Pin the `sysml`
-version (`sysml -version`; this skill was verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`)) and set `OPENSYSML_JOBS`/`-jobs` for speed; keep budgets
+version (`sysml -version`; this skill was verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`)) and set `OPENSYSML_JOBS`/`-jobs` for speed; keep budgets
 explicit (`opensysml-troubleshooting`).

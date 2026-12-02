@@ -29,7 +29,7 @@ status 2 (`make build-re` is the native counterpart, `bin/re/sysml`). Releases p
 `sysml-wasm.wasm` with its `wasm_exec.js` (the npm package `@openmbee/opensysml-wasm`) and
 `sysml-prod.wasm.gz`, the gzip-compressed browser build of the `sysml` REPL the project's
 site runs (about 13 MB; 54 MB inflated), which is not a JSON-RPC module. Verified with the
-0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`); the
+0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); the
 `sysml-engine` module takes an `advance` request (simulated time) since 0.12.0, and the
 WASI build no longer warns about the record cache it cannot write.
 

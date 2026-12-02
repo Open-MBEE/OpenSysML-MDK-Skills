@@ -14,7 +14,7 @@ names its clause in SysML v2.0 Beta 4 (OMG `ptc/2025-04-05`; KerML 1.0 Beta 4 is
 `ptc/2025-04-01`; the OMG SysML v1-to-v2 transformation is `ptc/25-04-10`), gives the
 correct shape, the wrong shape and what each tool says about it. Every snippet lives under
 [`references/examples/`](references/examples/) and was run through `sysml -validate`
-(OpenSysML's 0.12.0 release build, `sysml v0.11.0-1980-g72c5b132f` from `release/0.12.0`) and the OMG pilot validator (pilot release `2026-08`,
+(OpenSysML's 0.13.0 release, `sysml v0.13.0`, commit `df402e904b`) and the OMG pilot validator (pilot release `2026-08`,
 `validate-sysml` from OpenSysML's `scripts/download-pilot-validator.sh`); the recorded
 commands and outputs are in [`references/verification.md`](references/verification.md).
 Syntax and diagnostics in general: `opensysml-sysml-authoring`. Checking: `opensysml-checking`.

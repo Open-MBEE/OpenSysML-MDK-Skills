@@ -29,12 +29,22 @@ mvn -f client/java/pom.xml install   # installs org.openmbee:opensysml (+ source
 has a small dependency footprint (no gRPC-java runtime). The build needs Maven 3.9.6+
 (`protobuf-maven-plugin` refuses older ones).
 
-Verified against the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`) with the client at `client/java` of the same checkout (`mvn -pl
-opensysml-client -am test` green with Maven 3.9.11). Anything marked *nightly* arrived after
+Verified against the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`) with the client at `client/java` of the same checkout (`mvn -pl
+opensysml-client -am test` green with Maven 3.9.14). Anything marked *nightly* arrived after
 0.10.1 and is in the `0.12.0` artifact on Maven Central; an artifact built from the `v0.10.1` tag
 has no `checkAction` (compile error), and Maven Central gets no snapshot — for an unreleased
 commit build and `mvn install` from a `develop` checkout (the artifact keeps the last release's
 version string and replaces a release build in `~/.m2`). A newer client against a
+
+**0.13.0 in this client.** `model.elementProperties("Demo::Vehicle", "inheritedFeature")` reads an
+element's metamodel properties by their specification names (the `GetElementProperties` RPC);
+`model.instancePaths(instance)` lists every root-relative path reaching an object;
+`ConversionOptions`' `inheritedMembers` also writes the derived member lists in API JSON; a failed
+`runDocumentQuery`, `query` or `queryOslc` throws a `QueryOutcomeException` whose `outcome()` is the
+decoded `QueryOutcome` detail; inline queries and `QVTS::QueryResult` views are described below
+(capabilities `element_properties`, `instance_paths`, `convert_inherited_members`,
+`inline_document_query`, `query_result_view`; each call is refused before it is sent when the
+service does not advertise its capability).
 
 **0.12.0 in this client.** A service that requires a bearer token takes it as `ConnectionOptions.builder().token(…)` (a call
 without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`keep_derived`,
@@ -42,16 +52,15 @@ without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`
 (capabilities `convert_compact`, `convert_check_diagnostics`, `convert_library_stubs`);
 `render_document` takes the `asciidoc` form (`render_document_asciidoc`); an action run carries
 its trace (`action_trace`); a verdict carries its notes (`verdict_notes`). QVTS: the document-query
-call `runDocumentQuery` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but no 0.12.0
-client decodes the `QueryOutcome` error detail — a query the model cannot answer is the service's
+call `runDocumentQuery` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, and since 0.13.0 a failed query throws a `QueryOutcomeException` carrying the decoded `QueryOutcome` (in 0.12.0 only the message) — a query the model cannot answer is the service's
 `failed_precondition` error whose message holds the outcome lines (`query X reads feature mass of
 …, which has no such feature`); run `sysml -run-query … -json` for the structured record
 (`opensysml-qvts`).
-In nightly builds and the release after v0.12.1, `query` / `queryOslc` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
+Since v0.13.0, `query` / `queryOslc` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
 
-In nightly builds and the release after v0.12.1, `runDocumentQueryAsView`, `runInlineDocumentQueryAsView`, `queryAsView(Query)` and `queryOslcAsView(String)` also answer the result as a `QVTS::QueryResult` view — `DocumentQueryResult.resultView()` and `QuerySelection.resultView()` hold its SysML text — and a failed query's view (`Outcome::pathError`/`modelError`) is `QueryOutcomeException.resultView()`. `renderView(name, DocumentForm.MARKDOWN)` (`HTML`, `ASCIIDOC`) writes such a view as a document of its header and rows into `RenderedView.text()` (capability `render_view_form` too), its four attributes in `RenderedView.header()`. Check `Capabilities.QUERY_RESULT_VIEW` (`query_result_view`) first (`opensysml-qvts`).
+Since v0.13.0, `runDocumentQueryAsView`, `runInlineDocumentQueryAsView`, `queryAsView(Query)` and `queryOslcAsView(String)` also answer the result as a `QVTS::QueryResult` view — `DocumentQueryResult.resultView()` and `QuerySelection.resultView()` hold its SysML text — and a failed query's view (`Outcome::pathError`/`modelError`) is `QueryOutcomeException.resultView()`. `renderView(name, DocumentForm.MARKDOWN)` (`HTML`, `ASCIIDOC`) writes such a view as a document of its header and rows into `RenderedView.text()` (capability `render_view_form` too), its four attributes in `RenderedView.header()`. Check `Capabilities.QUERY_RESULT_VIEW` (`query_result_view`) first (`opensysml-qvts`).
 
-Nightly builds and the release after v0.12.1 also run a query body written inline, with no
+v0.13.0 and later also run a query body written inline, with no
 `calc def` in the model: `model.runInlineDocumentQuery("Project(…)")`. The client checks the server's
 `inline_document_query` capability first (`GetServerInfo`); the named and inline forms are
 exclusive, an inline text takes no bindings, and a fault in the text is the service's
@@ -113,7 +122,7 @@ Options are records with `defaults()` and `with…` copies:
 
 | Need | Call |
 |---|---|
-| Lint selection (*nightly*) | `model.diagnostics(DiagnosticsOptions.defaults().disabling("rounded-real-literal").enabling(...))`; names are `undeclared-signal`, `port-type-mismatch`, `deferred-keeper-unmarked`, `rounded-real-literal` |
+| Lint selection (*nightly*) | `model.diagnostics(DiagnosticsOptions.defaults().disabling("rounded-real-literal").enabling(...))`; names are `undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal` |
 | Run options (*nightly*) | `ExecutionOptions.defaults().withSchedule(s).withPerformer(p).withTrace().withAdvance(seconds).withSeed(n).withDraws("min" / "max" / "average").withClockStep(seconds)` on `executeAction`/`executeState` |
 | Tool dry run (*nightly*) | `AnalysisOptions.defaults().withToolDryRun()` → `Analysis.toolDryRun()` is `Optional<ToolDryRun>` (`action()`, `tool()`, `version()`, `manifest()`, `executable()`, `protocol()`, `args()`, `env()`, `cwd()`, `lines()`) |
 | Engines (*probe nightly*) | `connection.listEngines(true)` starts each external engine once; `EngineInfo` answers `ready()`/`unavailable()` |

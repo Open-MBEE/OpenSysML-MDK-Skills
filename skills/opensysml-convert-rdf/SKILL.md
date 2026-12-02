@@ -29,11 +29,16 @@ sysml export.dat  -convert sysml -from ttl         # -from names the input forma
 sysml model.sysml -convert kerml -o model.kerml    # KerML notation; -o reports: wrote model.kerml (sysml, 580 bytes)
 ```
 
-Verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`). `-convert sysml|kerml` lays the
+Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`). `-convert sysml|kerml` lays the
 notation out one statement per line (the formatter's layout); `-keep-line-breaks` keeps
 the author's line breaks and fixes indentation and spacing only. `-include-library-stubs`
 restores the pre-0.11.0 ownerless library stubs in `api-json` for legacy readers; by default
-standard-library elements are referenced by name, not re-emitted. Clients add what the CLI
+standard-library elements are referenced by name, not re-emitted. `-inherited-members`
+(0.13.0, `api-json` only; service capability `convert_inherited_members`) also writes on every
+Namespace and Type the derived lists that repeat its inherited and imported members
+(`membership`, `member`, `inheritedMembership`, `importedMembership`, `featureMembership`,
+`feature`, `inheritedFeature`); off, the default, an element carries its owned structure, and
+the output is several times smaller. Clients add what the CLI
 does not expose: `compact` (the compact api-json form, `docs/reference/api-json-compact.md`),
 `omit_derived`/`keep_derived`, `include_check_diagnostics`, `id_form` and
 `include_library_stubs` on `convert` (`opensysml-python`, `opensysml-go`, …; capabilities

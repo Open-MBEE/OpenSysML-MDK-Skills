@@ -18,7 +18,7 @@ decision what you expected? Each layer has its own signal.
 *first* diagnostic (`file:line:col: severity[code]: message`); later ones are often
 consequences. Every code is explained by `sysml -explain <code>` (REPL `%explain-code`),
 with the specification clause behind it; bare `sysml -explain` lists them all (verified
-with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`)).
+with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`)).
 
 | Diagnostic | Usual cause / fix |
 |---|---|
@@ -129,7 +129,7 @@ diagnostic and exit `2`, never a hang.
 | `OPENSYSML_TOOLS`, `OPENSYSML_ENGINES`, `OPENSYSML_TOOL_TIMEOUT`, `OPENSYSML_TOOL_MAX_OUTPUT` | External analysis tools/engines, their timeout and output cap |
 | `OPENSYSML_GRPC_MAX_HELD_OBJECTS`, `OPENSYSML_GRPC_INDEX_POOL` | Service-side instance and parse-cache limits |
 | `OPENSYSML_WEASYPRINT`, `OPENSYSML_PANDOC`, `OPENSYSML_MMDC`, `OPENSYSML_MMDC_PUPPETEER`, `OPENSYSML_ASCIIDOCTOR` | PDF/diagram/AsciiDoc toolchain for `-render-document` and `rep language "asciidoc"` bodies |
-| `OPENSYSML_GRPC_TOKEN`, `OPENSYSML_MCP_TOKEN` | Bearer token `sysml-grpc` / `sysml-mcp -http` require from clients (`opensysml-service`); a private service a client spawns no longer inherits `OPENSYSML_GRPC_TOKEN` from the parent process in 0.12.0 |
+| `OPENSYSML_GRPC_TOKEN`, `OPENSYSML_MCP_TOKEN` | Bearer token `sysml-grpc` / `sysml-mcp -http` require from clients (`opensysml-service`); a private service a client spawns no longer inherits `OPENSYSML_GRPC_TOKEN` from the parent process since 0.12.0 |
 | `OPENSYSML_LIBAVOID_WASM` | A libavoid WebAssembly module (built against the libavoid-js 0.4.5 bindings) that routes `-render-form drawio` edges in place of the embedded one; an unreadable path fails the render (`sysml: libavoid: open …: no such file or directory`). Native builds only |
 
 Set them where the *process doing the work* runs: for a Python/Node client that spawns a
@@ -147,7 +147,7 @@ parallelises independent checks and file loads. The full list is
 | Unpinned-download refusal | A development build of the client; set `OPENSYSML_ALLOW_UNPINNED_DOWNLOAD=1` only for local development, or pin a release binary. |
 | `StaleServiceError` / version mismatch | Service older than the client; upgrade the binary or `OPENSYSML_GRPC_BINARY`. |
 | `MissingCapabilityError` | The service lacks that feature; check `server_info()` / `GetServerInfo.capabilities` and upgrade or avoid the call (`opensysml-service`). |
-| `connection refused` on `OPENSYSML_SERVICE` | Service not running on that address; start `sysml-grpc -port N` and check `/health`. A 0.12.0 service binds loopback unless `-host` says otherwise. |
+| `connection refused` on `OPENSYSML_SERVICE` | Service not running on that address; start `sysml-grpc -port N` and check `/health`. Since 0.12.0 a service binds loopback unless `-host` says otherwise. |
 | `UNAUTHENTICATED` / `AuthenticationError` | The service requires a bearer token (`-token-file`/`-token`/`OPENSYSML_GRPC_TOKEN`); pass it in the client's `token` option. `sysml-grpc` refuses to serve a non-loopback address without a token and TLS unless `-allow-unauthenticated` / `-allow-insecure-token-transport` say so (`opensysml-service`). |
 | Browser: CORS or mixed-content error | `sysml-grpc -cors-allowed-origins <origin>` and TLS (`-tls-cert/-tls-key`) for non-localhost. |
 | Instances disappear between calls | Objects are held by the service; reuse the same `Connection`/model handle and keep it open. |

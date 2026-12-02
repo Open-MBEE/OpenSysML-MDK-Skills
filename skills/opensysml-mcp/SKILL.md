@@ -16,8 +16,7 @@ under the root, the runtime's one-shot service (the same operations `sysml-grpc`
 tool per RPC) and named REPL sessions whose declarations, objects and runs persist across
 calls. It has no port and nothing is typed at it; the host owns the process.
 
-Verified against the 0.12.0 release build (`sysml-mcp v0.11.0-1980-g72c5b132f`, built from
-`release/0.12.0`). 0.12.0 is the first tagged release that publishes `sysml-mcp` (its own
+Verified against the 0.13.0 release (`sysml-mcp v0.13.0`, commit `df402e904b`). 0.12.0 is the first tagged release that publishes `sysml-mcp` (its own
 `sysml-mcp-<os>-<arch>` archive, in `SHA256SUMS.txt`, so `--tools all` installs it) and the
 first whose Go module carries `cmd/sysml-mcp`, so `go install …/cmd/sysml-mcp@latest` works
 from that tag on; an npm host can start it without installing anything as
@@ -28,6 +27,27 @@ Besides stdio, `sysml-mcp -http ADDR` serves Streamable HTTP at `/mcp` for hosts
 over the network; loopback is open, any other address needs a bearer token (`-token-file`,
 `-token` or `OPENSYSML_MCP_TOKEN`), `-allow-origin` grants browsers cross-origin access and
 `-public-url` names the address a TLS-terminating proxy exposes.
+
+**Credentials and scopes (0.13.0).** Besides the bearer token, the HTTP transport takes API
+keys and OpenID access tokens, and every tool needs a scope — `sysml:read`, `sysml:write`,
+`sysml:execute`, `sysml:session` (`tool_catalog` and `sysml-mcp -help` name each tool's;
+`sysml:admin` lists and closes other principals' sessions). The bearer token holds every scope.
+
+```bash
+sysml-mcp -mint-api-key -api-keys keys.jsonl -subject ci@example.org -scopes sysml:read -expires 720h
+    # prints osk_<id>.<secret> once on stdout; the file holds one JSON record per key (id, sha256, subject, scopes, expires)
+sysml-mcp -revoke-api-key <id> -api-keys keys.jsonl    # marks the record disabled
+sysml-mcp -http 127.0.0.1:8931 -api-keys keys.jsonl    # the file is re-read when it changes
+sysml-mcp -http :8931 -oidc-issuer https://login.example.org/realms/opensysml   # JWT access tokens; -oidc-audience, -oidc-scope-claim,
+                                                       # -oidc-introspect with -oidc-client-file for opaque tokens
+```
+
+Once a credential is configured, a request without one — or with a token that is not the
+server's — is HTTP `401` with a `WWW-Authenticate: Bearer … resource_metadata=…` challenge;
+a call outside the key's scopes is the JSON-RPC error `-32030`
+(`insufficient_scope: session_open requires the scope sysml:session, which this credential does
+not grant`, with `data.tool` and `data.scope`). `tools/list` still lists every tool. Also new
+in 0.13.0: `-max-body-bytes` (default 4 MiB, larger is `413`) and `-shutdown-timeout` (30s).
 
 ## Install
 
@@ -113,40 +133,45 @@ validates against the published `https://opencode.ai/config.json` schema).
 
 Three groups, `-tools lsp,runtime,session`, all served by default; `tool_catalog` is served
 always and answers the catalogue narrowed to the groups served (`{"group": "session"}` for one
-group). With everything on, `tools/list` answers 83 tools: `tool_catalog` + 22 `lsp` + 31
+group). With everything on, `tools/list` answers 85 tools: `tool_catalog` + 22 `lsp` + 33
 `runtime` + 29 `session`. Names are unique across groups: the `lsp` group's
 `workspace_diagnostics`, `render_view`, `render_document` work on a document of the workspace;
 the `runtime` group's `diagnostics`, `render_model_view`, `render_model_document` on a model
 given as `paths`, inline `sources` or a `modelHash`. The full list, grouped, with each tool's
 one-line summary, the RPC or `sysml` flag it stands for and whether it writes, is in
 [references/tool-catalog.md](references/tool-catalog.md); it was generated from the server's own
-`tool_catalog` and `tools/list` answers (checked against the 0.12.0 build: the same 83 tools;
-`import_diagram` arrived in 0.11.0). QVTS: `run_document_query {modelHash | paths | sources,
+`tool_catalog` and `tools/list` answers (checked against the 0.13.0 release: 85 tools, 83 in 0.12.0;
+`element_properties` and `instance_paths` arrived in 0.13.0, `import_diagram` in 0.11.0). QVTS: `run_document_query {modelHash | paths | sources,
 queryId, bindings}` — or `inlineQuery` in place of `queryId` to run the query body itself
-(capability `inline_document_query`, nightly builds and the release after v0.12.1) — answers a query's rows (`structuredContent.columns[].name`, `rows[].cells[]
+(capability `inline_document_query`, v0.13.0 and later) — answers a query's rows (`structuredContent.columns[].name`, `rows[].cells[]
 .values[]`, `modelHash`) and, when the model cannot answer it, `isError: true` with
 `FAILED_PRECONDITION: query X reads feature mass of …, which has no such feature` — the outcome
-lines, not the structured `QueryOutcome`; in nightly builds and the release after v0.12.1 `"asView": true` on `run_document_query` or `query` also answers the result as a `QVTS::QueryResult` view in `structuredContent.resultView` (SysML text; capability `query_result_view`), and `render_model_view` with `"form": "markdown"` (`html`, `asciidoc`) writes such a view, once its text is among the model's `sources`, as a document of its header and rows into `text` (`opensysml-qvts`); `query` runs an API & Services Query or OSLC text (`orderBy`
-supported; in nightly builds and the release after v0.12.1 both compile to a document-query plan,
+lines, not the structured `QueryOutcome`; since v0.13.0 `"asView": true` on `run_document_query` or `query` also answers the result as a `QVTS::QueryResult` view in `structuredContent.resultView` (SysML text; capability `query_result_view`), and `render_model_view` with `"form": "markdown"` (`html`, `asciidoc`) writes such a view, once its text is among the model's `sources`, as a document of its header and rows into `text` (`opensysml-qvts`); `query` runs an API & Services Query or OSLC text (`orderBy`
+supported; since v0.13.0 both compile to a document-query plan,
 `@type`/`rdf:type` naming an element — `rdf:type=elmt:<id>` — selects the objects `instantiate`
 created, answered with their `path`, and a property the metamodel does not declare fails
 `INVALID_ARGUMENT` with a `QueryOutcome` detail rather than answering empty); `render_document`/`render_model_document` render query-backed documents
 (`opensysml-qvts`). `session_open` takes a `root` for the workspace a session resolves against.
 
-**`lsp` — the workspace under `-root`** (21): `workspace_info`, `workspace_diagnostics`,
+**`lsp` — the workspace under `-root`** (22): `workspace_info`, `workspace_diagnostics`,
 `workspace_symbols`, `document_symbols`, `hover`, `definition`, `references`, `completion`,
 `signature_help`, `inlay_hints`, `code_actions`, `rename`, `format`, `apply_model_edit`,
 `open_document`, `update_document`, `close_document`, `views`, `render_view`, `documents`,
-`render_document`. Positions are 1-based `line`/`column`. `open_document` holds text the agent
+`render_document`, `import_diagram`. Positions are 1-based `line`/`column`. `open_document` holds text the agent
 has not written yet, so it can be checked before it goes to disk.
 
-**`runtime` — one call, one answer** (31): `parse`, `diagnostics`, `explain_diagnostic`,
-`symbol`, `evaluate`, `evaluate_calc`, `instantiate`, `validate_instance`, `execute_action`,
+**`runtime` — one call, one answer** (33): `parse`, `diagnostics`, `explain_diagnostic`,
+`symbol`, `element_properties`, `evaluate`, `evaluate_calc`, `instantiate`, `instance_paths`,
+`validate_instance`, `execute_action`,
 `execute_state`, `check_behavior`, `verify_constraint`, `verify_requirement`,
 `verify_satisfaction`, `run_analysis`, `run_sweep`, `run_runs`, `record_run`, `self_check`,
 `query`, `run_document_query`, `render_model_view`, `render_model_document`, `export_graphs`,
 `convert`, `migrate`, `import_data`, `compare_results`, `apply_edits`, `list_engines`,
-`server_info`. Arguments are the RPC's request under its protojson field names; the structured
+`server_info`. `element_properties {modelHash | paths | sources, elementId, properties[]}`
+reads an element's metamodel properties by their specification names (`ownedFeature`,
+`inheritedFeature`, `isAbstract`, …; a name the metaclass does not declare comes back with
+`unsupported`), and `instance_paths {modelHash, object}` lists every root-relative path that
+reaches an object `instantiate` created (both 0.13.0). Arguments are the RPC's request under its protojson field names; the structured
 result is the response as protojson writes it (`realValue`, `intValue` as a string, …).
 
 **`session` — a REPL that persists** (29): `session_open`, `session_list`, `session_load`,
@@ -263,7 +288,7 @@ Reading before writing: every tool that writes (`format`, `rename`, `apply_model
 
 Newline-delimited JSON-RPC 2.0 on stdio. `initialize` answers
 `protocolVersion: "2025-06-18"`, `serverInfo {"name": "sysml-mcp", "title": "OpenSysML",
-"version": "v0.12.0…", "websiteUrl": "https://github.com/Open-MBEE/OpenSysML"}`, capabilities
+"version": "v0.13.0", "websiteUrl": "https://github.com/Open-MBEE/OpenSysML"}`, capabilities
 `tools` and `resources` with `listChanged`, and an
 `instructions` text. A tool answer is `result.content[0].text` (readable) beside
 `result.structuredContent` (the same data as JSON); a refused call is `result.isError: true`

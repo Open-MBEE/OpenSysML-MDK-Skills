@@ -18,10 +18,9 @@ and `docs/reference/wire-contract.md`. Coding-agent hosts (Claude Code, Cursor, 
 talk to `sysml-grpc` directly: they run `sysml-mcp`, the MCP server built from the same
 tree, which exposes the same operations as MCP tools.
 
-Verified against the 0.12.0 release build (`sysml-grpc v0.11.0-1980-g72c5b132f`, built from
-`release/0.12.0`). Everything below is in 0.12.0; what a 0.11.0 service lacks is named.
+Verified against the 0.13.0 release (`sysml-grpc v0.13.0`, commit `df402e904b`). Everything below is in 0.13.0; what a 0.12.0 or 0.11.0 service lacks is named.
 
-**0.12.0 binds loopback and asks for a token.** `sysml-grpc` listens on `127.0.0.1` unless
+**Since 0.12.0 the service binds loopback and asks for a token.** `sysml-grpc` listens on `127.0.0.1` unless
 `-host` names an address; an address other machines reach is served only with a bearer token
 (`-token-file FILE`, `-token STRING` or `OPENSYSML_GRPC_TOKEN`) *and* TLS (`-tls-cert`/
 `-tls-key`), or with `-allow-unauthenticated` / `-allow-insecure-token-transport` stated
@@ -29,6 +28,22 @@ explicitly. Clients send the token as `Authorization: Bearer …` (the `token` o
 client library); a call without it is `unauthenticated`. A private service a client spawns
 no longer inherits `OPENSYSML_GRPC_TOKEN` from the parent. Every call is logged at INFO with
 its method, status and duration.
+
+**0.13.0 adds single sign-on and file confinement.** `-oidc-issuer URL` also accepts the
+access tokens of an OpenID provider (`-oidc-audience` names what their `aud` must hold;
+`-oidc-scope-claim`, `-oidc-introspect` with `-oidc-client-file` refine it), on the
+authenticator chain `sysml-mcp` shares. A call without a credential is `unauthenticated`
+(HTTP 401), one whose credential lacks a required scope `permission_denied` (HTTP 403,
+`error="insufficient_scope"`), one that cannot be verified for now `unavailable` (HTTP 503);
+the access log names the principal's `subject` and `source`. `-api-keys` is declared but
+refused (`-api-keys is not for sysml-grpc, which gates no call by scope yet; the key file is
+sysml-mcp's`). `-file-root DIR` confines the files a request names by path (`filePath` on
+`ParseFile`, `ParseSources`, `Convert`, `Migrate`; `layoutPath` on `Migrate`) to that
+directory: a relative path is taken from it, and a path elsewhere, a `..` out of it or a
+symbolic link leading out is `permission_denied` (`file not readable: "/etc/hostname" is not
+a file under the file root`). Without it the service reads any path its own privileges reach,
+so set it on a service other machines can call. `-no-record-cache` (also
+`OPENSYSML_RECORD_CACHE=0`) reads and writes no interface record.
 
 ## Start it
 
@@ -38,6 +53,7 @@ sysml-grpc -port 0 -report-address          # pick a free port and print it on s
 sysml-grpc -port 50051 -health-port 0 -log-level warn
 sysml-grpc -host 0.0.0.0 -token-file /run/secrets/sysml-token -tls-cert srv.pem -tls-key srv.key   # reachable from other machines
 sysml-grpc -host 0.0.0.0 -allow-unauthenticated   # inside a trusted network only; refused without the flag
+sysml-grpc -file-root /srv/models           # 0.13.0: requests may name files under this directory only
 sysml-grpc -exit-with-parent                # die with the process that spawned it
 sysml-grpc -transport stdio                 # Connect over stdin/stdout for embedding
 sysml-grpc -cors-allowed-origins https://app.example.org -tls-cert cert.pem -tls-key key.pem
@@ -48,7 +64,9 @@ disables it), `-log-level`, `-report-address`, `-exit-with-parent`,
 `-transport connect|grpc|stdio` (`connect`, the default, serves gRPC, gRPC-Web and Connect
 on one port; `grpc` is grpc-go only), `-cors-allowed-origins` (exact origins,
 comma-separated; browsers need this), `-tls-cert`/`-tls-key`, `-cache-size`,
-`-serve-external-engines`, `-version`, `-man`.
+`-serve-external-engines`, `-file-root`, `-no-record-cache`, `-oidc-issuer`,
+`-oidc-audience`, `-oidc-scope-claim`, `-oidc-introspect`, `-oidc-client-file`, `-version`,
+`-man`.
 
 Clients start a **private** service by default (a child process on a free port, closed
 with the connection). Point them at a **shared** service instead with
@@ -60,11 +78,11 @@ parsed models by `modelHash`, so several clients can reuse one parse.
 
 ```bash
 curl -s http://127.0.0.1:50051/health
-# {"service":"sysml-grpc","status":"ok","version":"v0.12.0"}
+# {"service":"sysml-grpc","status":"ok","version":"v0.13.0"}
 
 curl -s -X POST http://127.0.0.1:50051/sysml.SysMLService/GetServerInfo \
      -H 'Content-Type: application/json' -d '{}'
-# {"version":"v0.12.0", "capabilities":["type_facts","convert","verification",...]}
+# {"version":"v0.13.0", "capabilities":["type_facts","convert","verification",...]}
 
 curl -s -X POST http://127.0.0.1:50051/sysml.SysMLService/ParseFile \
      -H 'Content-Type: application/json' \
@@ -75,8 +93,8 @@ curl -s -X POST http://127.0.0.1:50051/sysml.SysMLService/ParseFile \
 #                  "code":"unresolved"}]}
 ```
 
-A development build answers `/health` with its own string, e.g. `"version":"v0.11.0-1980-g72c5b132f"`;
-the 0.12.0 service advertises these 78 capabilities, in this order:
+A development build answers `/health` with its own string, e.g. `"version":"v0.13.0-12-g1a2b3c4d5"`;
+the 0.13.0 service advertises these 90 capabilities, in this order:
 
 ```
 type_facts convert verification query oslc_query enum_values evaluate_subject
@@ -84,19 +102,33 @@ symbol_attributes unset_value feature_values apply_edits authoring inline_langua
 strict_conformance document_query render_document parse_sources complex_values
 structured_values measurement_refs function_values set_values tensor_values
 verification_verdicts infinity_value diagnostic_codes schedule case_evaluations
-schedule_explore final_time engines metaobject_values undetermined_value edit_documents
-performer render_document_html render_document_asciidoc connection_authoring
-satisfy_authoring requirement_constraint_authoring member_modifiers transition_authoring
-verification_questions verification_arguments query_order_by
+schedule_explore final_time engines metaobject_values symbol_members undetermined_value
+edit_documents performer render_document_html render_document_asciidoc
+connection_authoring satisfy_authoring requirement_constraint_authoring member_modifiers
+transition_authoring verification_questions verification_arguments query_order_by
 verification_objective_authoring runs self_check record_run metadata_authoring
 metadata_prefix_authoring sequence_authoring implicit_parameters constraint_body_authoring
 state_action_authoring import_authoring documentation_authoring comment_authoring
 action_body_statement_authoring migrate big_int_values rational_values state_trace
-action_trace render_view export_graphs import_data compare_results check
+action_trace render_view export_graphs import_data compare_results instance_paths check
 convert_documents convert_compact convert_library_references convert_library_stubs
-convert_check_diagnostics parse_sources_affected render_document_file_name
-order_dependence verdict_notes
+convert_inherited_members convert_check_diagnostics parse_sources_affected
+render_document_file_name order_dependence verdict_notes element_properties
+inline_document_query symbol_name_resolution render_view_form symbol_annotating_metadata
+symbol_lookup_kind symbol_member_direction coordinate_frame_values query_result_view
 ```
+
+New in 0.13.0 (12): `element_properties` (the `GetElementProperties` RPC), `instance_paths`
+(the `InstancePaths` RPC and an `Instance`'s `reachedBy`), `inline_document_query`
+(`RunDocumentQuery.inlineQuery`), `query_result_view` (`asView` on `RunDocumentQuery` and
+`Query`), `render_view_form` (`RenderView.form` and writer options, answered in `text`),
+`convert_inherited_members` (`Convert.inheritedMembers`; a service without it writes the
+inherited member lists on every api-json element), `symbol_members` (`SymbolInfo.members`,
+own and inherited with provenance, and `GetSymbol.includeLibraryMembers`),
+`symbol_name_resolution` (`GetSymbol.resolveName`), `symbol_lookup_kind` (`lookup` on
+`GetSymbol` and `GetElementProperties`), `symbol_member_direction` (`GetSymbol.memberOf`),
+`symbol_annotating_metadata` (`SymbolInfo.annotatingMetadataIds`) and
+`coordinate_frame_values` (coordinate frames and transformations on their own `Value` arms).
 
 New in 0.12.0: `render_document_asciidoc` (`RenderDocument.form = asciidoc`),
 `query_order_by` (`Query.orderBy`), `action_trace` (`ExecuteAction` answers the trace and
@@ -107,19 +139,41 @@ notes its answer rests on), and `parse_sources_affected` (`ParseSources.baseMode
 answers the `affected` documents).
 
 Unary Connect paths are `/sysml.SysMLService/<Method>`; `Content-Type: application/json`
-selects JSON, `application/proto` protobuf. The 31 RPCs are `GetServerInfo`, `ParseFile`,
-`ParseSources`, `GetSymbol`, `GetDiagnostics`, `Evaluate`, `Instantiate`, `ExecuteAction`,
+selects JSON, `application/proto` protobuf. The 33 RPCs are `GetServerInfo`, `ParseFile`,
+`ParseSources`, `GetSymbol`, `GetElementProperties` (0.13.0), `GetDiagnostics`, `Evaluate`, `Instantiate`, `ExecuteAction`,
 `ExecuteState`, `Convert`, `Migrate`, `ApplyEdits`, `VerifyConstraint`, `VerifyRequirement`,
 `VerifySatisfaction`, `ValidateInstance`, `EvaluateCalc`, `RunAnalysis`, `RunSweep`,
 `ListEngines`, `Query`, `RunDocumentQuery`, `RenderDocument`, `RenderView`, `ExportGraphs`,
-`CheckBehavior`, `RunRuns`, `SelfCheck`, `RecordRun`, `ImportData` and
-`CompareResults`. Request/response field names come from the proto (`model_hash` is
+`CheckBehavior`, `RunRuns`, `SelfCheck`, `RecordRun`, `ImportData`, `CompareResults` and
+`InstancePaths` (0.13.0). Request/response field names come from the proto (`model_hash` is
 `modelHash` in JSON); `grpcurl -plaintext 127.0.0.1:50051 describe sysml.SysMLService`
 lists them via reflection.
 
 Most calls after `ParseFile` take the returned `modelHash`, e.g.
 `{"modelHash":"...","expression":"P::a.x"}` for `Evaluate` (optional `contextSymbolId`,
 `subjectSymbolId` scope the evaluation).
+
+`GetElementProperties {modelHash, elementId, properties:[…], lookup}` (0.13.0) reads an
+element's metamodel properties by their KerML/SysML specification names, as the api-json
+element form spells them; `elementId` is a qualified name, a positional id (`Owner::@2`) or an
+id an earlier answer carried, and empty `properties` reads every property the element carries:
+
+```bash
+curl -s -X POST http://127.0.0.1:50051/sysml.SysMLService/GetElementProperties \
+     -H 'Content-Type: application/json' \
+     -d '{"modelHash":"…","elementId":"Fleet::Car","properties":["ownedFeature","isAbstract","bogus"]}'
+# {"element":{"id":"Fleet__Car","qualifiedName":"Fleet::Car","metaclass":"PartDefinition"},
+#  "properties":[{"name":"ownedFeature","definingClass":"Type","many":true,"derived":true,
+#                 "values":[{"element":{"id":"Fleet__Car__wheels",…}},…]},
+#                {"name":"isAbstract","definingClass":"Type","values":[{"boolValue":false}]},
+#                {"name":"bogus","unsupported":"PartDefinition declares no property bogus"}]}
+```
+
+`InstancePaths {modelHash, object:{path | instanceId}}` (0.13.0) lists every root-relative
+usage path reaching one object `Instantiate` created, aliases through connector ends and
+reference usages included: `{"object":{"path":"Fleet::car.wheels[1]"}}` answers
+`{"paths":[{"root":{"instanceId":"1","symbolId":"Fleet::car"},"path":"wheels[1]","steps":[{"featureName":"wheels","featureSymbolId":"Fleet::Car::wheels","index":1,"instanceId":"2"}]}]}`,
+with `truncated` when the list is cut short.
 
 ## QVTS queries over the service
 
@@ -132,20 +186,19 @@ query, and a query the model cannot answer is `failed_precondition` with the out
 the message and a `QueryOutcome` error detail (`kind` `pathError`|`modelError`, `step`,
 `failures[] {step, expected, frontier {at, members, features, kinds, nearest}}`,
 `findings[] {step, element, constraint, observed}`, `path_failures[]`) — the record the CLI
-writes as `checks[].outcome`. In nightly builds and the release after v0.12.1 the detail is
+writes as `checks[].outcome`. In v0.13.0 and later the detail is
 bounded to fit a status trailer: it holds the first eight failures, findings and path failures
 (`failuresTotal` / `findingsTotal` / `pathFailuresTotal` count them all), each frontier lists
 at most eight members, features or kinds (the spellings nearest the step's argument first)
 with `frontier.membersTotal` / `featuresTotal` / `kindsTotal` for the whole count, and the
 missing-feature message names the first eight elements a fan-out failed on and counts the
 rest; the CLI's `-json` record and the REPL carry the whole list. `RenderDocument` attaches the
-same detail when a section's query fails. No 0.12.0 client library decodes the detail; read the message, or run the CLI with
+same detail when a section's query fails. Through 0.13.0 only the Java client decodes the detail (`QueryOutcomeException`); elsewhere read the message, or run the CLI with
 `-json` for the structured record. `Query` (the API & Services Query resource) takes all seven
 primitive operators (`=`, `<`, `>`, `<=`, `>=`, `in`, `instanceOf`) and `orderBy`
 (`query_order_by`). Writing queries: `opensysml-qvts`.
 
-`RunDocumentQuery {modelHash, inlineQuery}` (proto field `inline_query = 4`, additive; nightly
-builds and the release after v0.12.1) runs the query body written inline instead of a named
+`RunDocumentQuery {modelHash, inlineQuery}` (proto field `inline_query = 4`, additive; v0.13.0 and later) runs the query body written inline instead of a named
 query, through the same plan and executor; a request naming both or neither is
 `INVALID_ARGUMENT`. The server advertises it as the capability `inline_document_query` in
 `GetServerInfo.capabilities` (named queries still need only `document_query`); check it before
@@ -153,7 +206,7 @@ sending `inlineQuery`. Text that does not parse or plan is `INVALID_ARGUMENT` wi
 `inline query <line>:<col>`; a path or model fault keeps the `QueryOutcome` detail.
 
 `RunDocumentQueryRequest.as_view` (field 5) and `QueryRequest.as_view` (field 4), additive in
-nightly builds and the release after v0.12.1, fill `result_view.text` in the response with the
+v0.13.0 and later, fill `result_view.text` in the response with the
 answer written as a `QVTS::QueryResult` view; a failed query carries a `QueryResultView {text}`
 status detail beside its `QueryOutcome`. `RenderView` of such a view answers `header[]`
 (`name`/`value` for `query`, `source`, `outcome`, `provenance`) with the exposed elements as
@@ -161,7 +214,7 @@ status detail beside its `QueryOutcome`. `RenderView` of such a view answers `he
 response field with the view as a document — `INVALID_ARGUMENT` for a view that is not a
 `QueryResult`. All of it is the capability `query_result_view` (`opensysml-qvts`).
 
-In nightly builds and the release after v0.12.1, `Query {modelHash, query | oslcQuery}` is a
+Since v0.13.0, `Query {modelHash, query | oslcQuery}` is a
 *translator* into the same document-query plans: both the structured `Query` and OSLC text
 compile to `WhereType`/`WhereName`/`WhereFeature`/`Project`/`OrderBy`/`WhereText` and run through
 the QVTS evaluator, so values compare typed (numbers numerically, `*` as infinity on
@@ -191,7 +244,7 @@ as is a bare `*` value anywhere but the multiplicity bounds. Details: `docs/refe
 | `RecordRun {analysisSymbolId, subjectSymbolId, recordInto, ranges, runs, seed, acceptDocuments}` | `record_run` | Records a case's run/sweep/sample into the model; answers the generated `source` and a new `modelHash` |
 | `ImportData {imports:[{name, content, importFormat, importMap}], importAs, importDryRun, acceptDocuments}` | `import_data` | Sets the feature values a CSV/TSV/JSON/JSON Lines file assigns; answers `files`, edited `content`/`documents` and the new `modelHash` |
 | `CompareResults {results, actions, runs, seed, draws, clockStep, observe, engine}` | `compare_results` | Runs the configurations a SysML v1 tool's results sidecar names and tables its distributions beside ours |
-| `GetDiagnostics.disableLint` / `enableLint` | — | Lint selection; names are `undeclared-signal`, `port-type-mismatch`, `deferred-keeper-unmarked`, `rounded-real-literal` (an unknown name is `invalid_argument`) |
+| `GetDiagnostics.disableLint` / `enableLint` | — | Lint selection; names are `undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal` (an unknown name is `invalid_argument`) |
 | `ExecuteAction` / `ExecuteState` `advance`, `seed`, `draws` (`min`/`max`/`average`), `clockStep` | — | The CLI's `-advance`, `-seed`, `-draws`, `-clock-step` |
 | `RunAnalysisRequest.toolDryRun` → `RunAnalysisResponse.toolDryRun` | — | Previews the first external tool call (`action`, `tool`, `executable`, `args`, `env`, `cwd`, `stdin`, `inputs`, `outputs`, `lines`) instead of making it |
 | `ListEnginesRequest.probe` | `engines` | Starts each external engine to report `ready`/`unavailable`, as `sysml -engines -probe` does |

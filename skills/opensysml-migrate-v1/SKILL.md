@@ -11,8 +11,9 @@ metadata:
 
 A v1 model is **migrated, not converted**: there is no lossless mapping, so `sysml -migrate`
 writes the nearest v2 form and a report that classifies every v1 element. Treat the output
-as a draft to review, never as a finished model. Verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`); everything below is in
-0.12.0.
+as a draft to review, never as a finished model. Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); everything below is in
+0.13.0. Since 0.13.0 a migration that wrote nothing of a model holding elements says so in the
+summary and exits `3`.
 
 ```bash
 sysml Vehicle.xmi   -migrate sysml -o Vehicle.sysml           # OMG XMI 2.5.1 + SysML profile

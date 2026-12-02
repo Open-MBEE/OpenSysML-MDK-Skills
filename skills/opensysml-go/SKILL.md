@@ -54,10 +54,20 @@ func check(ctx context.Context) error {
   (lint selection is nightly), `client.LookupSymbol(ctx, model, "Pkg::x")`.
 - A syntax error is a diagnostic, not an `error`; a missing file is an `error`.
 
-Verified against the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`); `go test ./client/opensysml/` green. Anything marked *nightly* arrived
-after 0.10.1 and is in the 0.12.0 module (`go get github.com/Open-MBEE/OpenSysML@v0.12.0`); it is
+Verified against the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); `go test ./client/opensysml/` green. Anything marked *nightly* arrived
+after 0.10.1 and has been in the module since 0.12.0 (`go get github.com/Open-MBEE/OpenSysML@v0.13.0` for the current release); it is
 absent from the module at `v0.10.1` — the methods do not compile there — and from a v0.10.1
 `sysml-grpc`. From a `develop` commit: an in-process
+
+**0.13.0 in this client.** `client.ElementProperties(ctx, model, "Demo::sedan", "inheritedFeature")`
+(also `ElementPropertiesByName`, `ElementPropertiesByID`) reads an element's metamodel properties by
+their specification names (the `GetElementProperties` RPC); `client.InstancePaths(ctx, model, ref)`
+lists every root-relative path reaching an object; `WithInheritedMembers()` on a conversion also
+writes the derived inherited and imported member lists in API JSON; `WithLibraryMembers` asks a
+symbol for its library members; inline queries and `QVTS::QueryResult` views are described below
+(capabilities `element_properties`, `instance_paths`, `convert_inherited_members`,
+`inline_document_query`, `query_result_view`; each call is refused before it is sent when the
+service does not advertise its capability).
 
 **0.12.0 in this client.** A service that requires a bearer token takes it as `opensysml.WithToken(token)` on `Dial` (a call
 without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`keep_derived`,
@@ -65,19 +75,19 @@ without it fails `unauthenticated`); `convert` takes `compact`, `omit_derived`/`
 (capabilities `convert_compact`, `convert_check_diagnostics`, `convert_library_stubs`);
 `render_document` takes the `asciidoc` form (`render_document_asciidoc`); an action run carries
 its trace (`action_trace`); a verdict carries its notes (`verdict_notes`). QVTS: the document-query
-call `RunDocumentQuery(ctx, model, id, Bind(...))` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but no 0.12.0
-client decodes the `QueryOutcome` error detail — a query the model cannot answer is the service's
+call `RunDocumentQuery(ctx, model, id, Bind(...))` runs a `calc def … :> DocumentQueries::Query` and answers typed rows, but this client
+does not decode the `QueryOutcome` error detail (through 0.13.0 only the Java client does) — a query the model cannot answer is the service's
 `failed_precondition` error whose message holds the outcome lines (`query X reads feature mass of
 …, which has no such feature`); run `sysml -run-query … -json` for the structured record
 (`opensysml-qvts`).
-In nightly builds and the release after v0.12.1, `Query` / `QueryOSLC` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
+Since v0.13.0, `Query` / `QueryOSLC` compiles the structured `Query` or OSLC text into the same document-query plans the QVTS evaluator runs: values compare typed, every property the metamodel declares is queryable by name and nests by `.` (`owner.qualifiedName`), an unknown property is the service's `invalid_argument` carrying the `QueryOutcome` detail (read the message; the client does not decode it), and `@type` naming an element IRI (`<urn:sysmlv2:element:Garage__Wheel>`, OSLC `rdf:type=elmt:Garage__Wheel`) selects the held objects of that element, each answered as its declaring usage (the wire's additive `QueryResultElement.path` is not surfaced by this client yet). OSLC `or` stays refused (`OSLC Query has no "or"`); scoped terms, nested `oslc.select`, `oslc.select=*`, `oslc.searchTerms` and `sysx:multiplicityLower`/`sysx:multiplicityUpper` are accepted (`docs/reference/oslc-query.md`).
 
-In nightly builds and the release after v0.12.1, `RunDocumentQueryAsView(ctx, model, id, bindings...)`, `RunInlineDocumentQueryAsView(ctx, model, expr, bindings...)`, `QueryAsView(ctx, model, query)` and `QueryOSLCAsView(ctx, model, text)` also answer the result as a `QVTS::QueryResult` view — `Rows.ResultView` and `QueryAnswer{Elements, ResultView}` hold its SysML text — and a failed query's view (`Outcome::pathError`/`modelError`) is `StatusError.ResultView`. `RenderView(ctx, model, name, WithForm("markdown"))` (`html`, `asciidoc`) writes such a view as a document of its header and rows into `RenderedView.Text` (capability `render_view_form` too), its four attributes in `RenderedView.Header`. Check `CapabilityQueryResultView` (`query_result_view`) first (`opensysml-qvts`).
+Since v0.13.0, `RunDocumentQueryAsView(ctx, model, id, bindings...)`, `RunInlineDocumentQueryAsView(ctx, model, expr, bindings...)`, `QueryAsView(ctx, model, query)` and `QueryOSLCAsView(ctx, model, text)` also answer the result as a `QVTS::QueryResult` view — `Rows.ResultView` and `QueryAnswer{Elements, ResultView}` hold its SysML text — and a failed query's view (`Outcome::pathError`/`modelError`) is `StatusError.ResultView`. `RenderView(ctx, model, name, WithForm("markdown"))` (`html`, `asciidoc`) writes such a view as a document of its header and rows into `RenderedView.Text` (capability `render_view_form` too), its four attributes in `RenderedView.Header`. Check `CapabilityQueryResultView` (`query_result_view`) first (`opensysml-qvts`).
  `New()` client built from that tree always has it, a `Dial`ed one refuses it
 client-side with a `*StatusError` (`capability "check" is unavailable`) when the service does not
 advertise the capability.
 
-Nightly builds and the release after v0.12.1 also run a query body written inline, with no
+v0.13.0 and later also run a query body written inline, with no
 `calc def` in the model: `RunInlineDocumentQuery(ctx, model, expr, bindings...)`, guarded by `CapabilityInlineDocumentQuery`. The client checks the server's
 `inline_document_query` capability first (`GetServerInfo`); the named and inline forms are
 exclusive, an inline text takes no bindings, and a fault in the text is the service's

@@ -52,7 +52,7 @@ sysml -constraint Vehicles::Car::massLimit vehicle.sysml   # ✓ Constraint Vehi
 sysml -satisfy vehicle.sysml      # ✓ satisfy massReq by myCar holds (on Vehicles::myCar ID: 1)
 ```
 
-Verified with the 0.12.0 release build (`sysml v0.11.0-1980-g72c5b132f`, built from `release/0.12.0`). 0.12.0 warns `kerml-notation` on `typed by` in a `.sysml` file (write `:` or
+Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`). 0.12.0 warns `kerml-notation` on `typed by` in a `.sysml` file (write `:` or
 `defined by`; an error under `-strict`) and `library-declared-twice` when two files declare one
 `library package`. A `rep language "markdown"` (or `"asciidoc"`) body in a `Document` is parsed as
 markup (`opensysml-documents`); a `calc def … :> DocumentQueries::Query` body is a QVTS query
@@ -153,7 +153,7 @@ sysml -instantiate Mission::rover1 -action 'Mission::Rover::Drive Mission::rover
 
 ## Lints that stay warnings
 
-`undeclared-signal` (a transition accepts a type never sent), `port-type-mismatch`,
+`undeclared-signal` (a transition accepts a type never sent),
 `deferred-keeper-unmarked`, and `nonstandard-notation` (becomes an error under `-strict`);
 `rounded-real-literal` is opt-in (`-enable-lint rounded-real-literal`). Silence one
 deliberately with `-disable-lint NAME` and say why in the model's documentation; a CI gate
