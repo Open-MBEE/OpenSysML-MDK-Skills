@@ -259,10 +259,11 @@ service's `action_trace` capability answers.
 ## Other operations (each has its own skill)
 
 - Conversion/export: `-convert sysml|kerml|ttl|api-json [-id qualified|uuid]
-  [-keep-line-breaks] [-include-library-stubs] [-inherited-members] -o OUT`
+  [-keep-line-breaks] [-include-library-stubs] [-inherited-members] [-include-implied] -o OUT`
   (`opensysml-convert-rdf`); `-convert sysml` lays the notation out one statement per line
   unless `-keep-line-breaks` keeps the source's; `-inherited-members` (0.13.0, `api-json`
-  only) also writes each Namespace's and Type's derived inherited and imported member lists.
+  only) also writes each Namespace's and Type's derived inherited and imported member lists;
+  `-include-implied` is in nightly builds and the release after v0.13.0.
 - SysML v1 migration: `-migrate sysml -o OUT model.xmi` (`opensysml-migrate-v1`).
 - Documents and diagrams: `-render-document NAME -doc-form markdown|html|pdf|asciidoc`, `-render VIEW`
   with `-render-form`, `-render-show`, `-render-depth`, `-render-lines`, `-render-direction
