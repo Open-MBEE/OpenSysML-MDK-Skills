@@ -157,7 +157,7 @@ sysml -instantiate Mission::rover1 -action 'Mission::Rover::Drive Mission::rover
 `deferred-keeper-unmarked`, and `nonstandard-notation` (becomes an error under `-strict`);
 `rounded-real-literal` is opt-in (`-enable-lint rounded-real-literal`). Four model hygiene
 lints are opt-in too, in nightly builds and the release after v0.13.0 (verified with
-`sysml f891ee68`): `unused-definition`, `missing-doc`, `naming-convention` (definitions
+`sysml b2c44c70`): `unused-definition`, `missing-doc`, `naming-convention` (definitions
 `UpperCamelCase`, usages `lowerCamelCase`) and `empty-enum`; run
 `sysml -validate -enable-lint unused-definition,missing-doc,naming-convention,empty-enum` over
 every file of the model together before handing it over, and `sysml -explain CODE` says what a

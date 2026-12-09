@@ -62,7 +62,7 @@ sysml -validate=Pkg::car -instantiate Pkg::car model.sysml      # check every as
 A clean run prints `✓ package Vehicles` per root package and `✓ model.sysml: no errors`.
 Lints that are on by default: `undeclared-signal`, `deferred-keeper-unmarked`; opt-in:
 `rounded-real-literal` and, in nightly builds and the release after v0.13.0 (verified with
-`sysml f891ee68`), four model hygiene lints: `unused-definition` (a named definition no name in
+`sysml b2c44c70`), four model hygiene lints: `unused-definition` (a named definition no name in
 the files loaded reaches; a wildcard import does not count, so validate a file together with
 the files that use its definitions), `missing-doc` (a named definition whose body holds no
 `doc`), `naming-convention` (a definition starting lower-case or a usage starting upper-case;

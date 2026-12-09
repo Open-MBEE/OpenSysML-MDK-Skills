@@ -253,7 +253,7 @@ its diagnostics. Values are protojson `Value` arms: `{"realValue": 50.0}`, `{"in
 - `diagnostics`: every diagnostic of a model as `sysml -validate` reports it, with
   `disableLint`/`enableLint` and `strictConformance`; `explain_diagnostic {"code": …}` explains
   a code with its specification clause. In nightly builds and the release after v0.13.0
-  (verified with `sysml-mcp f891ee68`), `enableLint` also takes the opt-in model hygiene lints
+  (verified with `sysml-mcp b2c44c70`), `enableLint` also takes the opt-in model hygiene lints
   `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum`; this tool is the
   way to get them, since the `lsp` group's `workspace_diagnostics` and `code_actions` take no
   lint selection and so neither report them nor offer their quick fixes.

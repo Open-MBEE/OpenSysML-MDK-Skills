@@ -67,7 +67,7 @@ Each setting is read from `initialize`'s `initializationOptions` and from
 lint is shown to the client as an error.
 
 Model hygiene lints (nightly builds and the release after v0.13.0; verified with
-`sysml-lsp f891ee68`): off until named in `enabledLints`, then published as warnings without a
+`sysml-lsp b2c44c70`): off until named in `enabledLints`, then published as warnings without a
 restart. `unused-definition` is judged over every document of the workspace and offers no fix.
 The other three answer `textDocument/codeAction` with a `quickfix`: `missing-doc` "Add a
 documentation stub" (writes `doc /* TODO: describe <name> */`, opening a body where the
