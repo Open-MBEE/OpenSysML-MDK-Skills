@@ -62,7 +62,7 @@ not tell the two models apart; only the text does.
   `validate-sysml 04-opensysml-library.sysml "$LIBS/MigrationMetadata.sysml"` (model first) → exit 1,
   the same unresolved-reference errors; `validate-sysml-batch --extension-library "$LIBS"
   04-opensysml-library.sysml` → exit 0.
-- `sysml -help` lists `-strict` and `-portable` (`-portable` only "With -migrate"); there is no
+- `sysml -help` (`sysml -help=all` in nightly builds and the release after v0.13.0) lists `-strict` and `-portable` (`-portable` only "With -migrate"); there is no
   `-standalone` flag.
 - The vendored `MigrationMetadata.sysml` on this build is a `library package` and defines
   `SynthesizedName`, `DeferredEvent`, `DeferredKeeper`, `LibraryNameAvoided`, `AppliedStereotype`

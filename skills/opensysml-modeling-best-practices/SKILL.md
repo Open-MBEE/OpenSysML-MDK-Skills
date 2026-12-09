@@ -120,7 +120,8 @@ the actor parameters are not drawn (`sysml -render "'Lab Use Cases'::'Lab Use Ca
 (`expose`, `filter`, `render`) or the renderer flags. The flags this version accepts are
 `-render`, `-render-all`, `-render-form`, `-render-style pilot|cameo`, `-render-palette`,
 `-render-ports`, `-render-overlay`, `-render-link` and `-render-unplaced omit|strip`
-(`sysml -help`); there is no flag that chooses how actors are drawn.
+(`sysml -help`; `sysml -help=render` in nightly builds and the release after v0.13.0);
+there is no flag that chooses how actors are drawn.
 
 ## 3. Associations are `connection def`s
 
