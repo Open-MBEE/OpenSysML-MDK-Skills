@@ -252,7 +252,11 @@ its diagnostics. Values are protojson `Value` arms: `{"realValue": 50.0}`, `{"in
   to every element (`-self-check`, `-self-check-package`).
 - `diagnostics`: every diagnostic of a model as `sysml -validate` reports it, with
   `disableLint`/`enableLint` and `strictConformance`; `explain_diagnostic {"code": …}` explains
-  a code with its specification clause.
+  a code with its specification clause. In nightly builds and the release after v0.13.0
+  (verified with `sysml-mcp f891ee68`), `enableLint` also takes the opt-in model hygiene lints
+  `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum`; this tool is the
+  way to get them, since the `lsp` group's `workspace_diagnostics` and `code_actions` take no
+  lint selection and so neither report them nor offer their quick fixes.
 - `migrate`: a v1 `.xmi`/`.uml`/`.mdzip` by `filePath` (or base64 `content` + `fromFormat`) to
   `toFormat` (`sysml`, `kerml`, `ttl`, `api-json`, …), with `report`, `results`, `layoutPath`,
   `imageBaseUrl`, `strict`. The migrated model comes back *in the answer*: `content` holds the

@@ -110,7 +110,8 @@ wire encoding is protobuf by default; JSON is for debugging (`opensysml-service`
 - Validate: `model.hasErrors`, `model.diagnostics` (`severity`, `message`, `span`, `code`);
   `model.refreshDiagnostics({ disableLint: ["rounded-real-literal"], enableLint: [...] })`
   re-asks the service with lint selection (*nightly*; lint names are `undeclared-signal`,
-  `deferred-keeper-unmarked`, `rounded-real-literal`).
+  `deferred-keeper-unmarked`, `rounded-real-literal`, and in nightly builds and the release after v0.13.0
+  the opt-in `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum`).
 - Elements: `model.get("Pkg::x")`, `model.find("x")`, `model.root`.
 - `instantiate(id)`, `eval(expr, { subject, contextSymbolId })`.
 - Verification: `verifyConstraint(id, opts)`, `verifyRequirement(id, opts)`,
