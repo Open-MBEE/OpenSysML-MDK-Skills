@@ -18,7 +18,9 @@ together, so one file's reference to a package another declares resolves; a root
 `SI`, ...) is bundled and always available to `import`.
 
 Install first if `sysml -version` fails (see `opensysml-install`). `sysml -man` is the full
-manual; `sysml -help` lists every flag. Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); everything below is in
+manual; `sysml -help` lists every flag. In nightly builds and the release after v0.13.0 `sysml -help` is one screen (the
+common flags and the help topics), `sysml -help=<topic>` shows one topic's flags and notes (`check`,
+`run`, `convert`, `render`, ...) and `sysml -help=all` lists every flag. Verified with the 0.13.0 release (`sysml v0.13.0`, commit `df402e904b`); everything below is in
 0.13.0 unless a release is named.
 
 ## Exit status is the verdict
