@@ -63,7 +63,17 @@ sysml -validate=Pkg::car -instantiate Pkg::car model.sysml      # check every as
 
 A clean run prints `✓ package Vehicles` per root package and `✓ model.sysml: no errors`.
 Lints that are on by default: `undeclared-signal`, `deferred-keeper-unmarked`; opt-in:
-`rounded-real-literal`. (`port-type-mismatch` was withdrawn in 0.13.0: `-disable-lint
+`rounded-real-literal` and, in nightly builds and the release after v0.13.0 (verified with
+`sysml b2c44c70`), four model hygiene lints: `unused-definition` (a named definition no name in
+the files loaded reaches; a wildcard import does not count, so validate a file together with
+the files that use its definitions), `missing-doc` (a named definition whose body holds no
+`doc`), `naming-convention` (a definition starting lower-case or a usage starting upper-case;
+quoted names and all-capital usage names are left alone) and `empty-enum` (an `enum def` with no
+value). `-enable-lint` takes codes comma-separated or repeated, `-disable-lint` wins over it,
+and an unknown code is a usage error (exit `2`) naming the codes there are. They are warnings:
+the exit stays `0` unless `-warnings-as-errors` is given. Under `-json`, a `missing-doc` or
+`empty-enum` diagnostic carries the edit that repairs it in `fixes` (`title`, `edits`).
+(`port-type-mismatch` was withdrawn in 0.13.0: `-disable-lint
 port-type-mismatch` is now a usage error, so drop it from scripts.) `-validate=<object>` reports
 `? <object> states no assertion to validate` (exit `2`) when the object has nothing to check.
 

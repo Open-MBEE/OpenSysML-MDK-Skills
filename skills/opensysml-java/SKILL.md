@@ -122,7 +122,7 @@ Options are records with `defaults()` and `with…` copies:
 
 | Need | Call |
 |---|---|
-| Lint selection (*nightly*) | `model.diagnostics(DiagnosticsOptions.defaults().disabling("rounded-real-literal").enabling(...))`; names are `undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal` |
+| Lint selection (*nightly*) | `model.diagnostics(DiagnosticsOptions.defaults().disabling("rounded-real-literal").enabling(...))`; names are `undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal`, and in nightly builds and the release after v0.13.0 the opt-in `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum` |
 | Run options (*nightly*) | `ExecutionOptions.defaults().withSchedule(s).withPerformer(p).withTrace().withAdvance(seconds).withSeed(n).withDraws("min" / "max" / "average").withClockStep(seconds)` on `executeAction`/`executeState` |
 | Tool dry run (*nightly*) | `AnalysisOptions.defaults().withToolDryRun()` → `Analysis.toolDryRun()` is `Optional<ToolDryRun>` (`action()`, `tool()`, `version()`, `manifest()`, `executable()`, `protocol()`, `args()`, `env()`, `cwd()`, `lines()`) |
 | Engines (*probe nightly*) | `connection.listEngines(true)` starts each external engine once; `EngineInfo` answers `ready()`/`unavailable()` |

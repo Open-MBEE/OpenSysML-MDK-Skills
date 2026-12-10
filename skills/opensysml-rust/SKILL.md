@@ -120,7 +120,7 @@ migration lives in the `migration` module (`MigrateOptions`). `load_with`/`loads
 Nightly request fields: `RunOptions { advance: Option<f64>, seed: Option<u64>, draws: Option<String>` (`"min"`,
 `"max"`, `"average"`)`, clock_step: f64, .. }` on `execute_action`/`execute_state`;
 `AnalysisOptions { tool_dry_run: true, .. }` stops a case at its first external tool call;
-`diagnostics_with_lints` selects lints (`undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal`); `probe_engines()` starts each external
+`diagnostics_with_lints` selects lints (`undeclared-signal`, `deferred-keeper-unmarked`, `rounded-real-literal`, and in nightly builds and the release after v0.13.0 the opt-in `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum`); `probe_engines()` starts each external
 engine once (`EngineInfo.ready`/`unavailable`); `render_view_showing`'s `show` names
 (`parameter-symbols`, `port-symbols`, `compartments`, `edge-labels`, `keywords`,
 `multiplicities`, `typings`, `qualifiers`, `all`) and `render_view_bounded`'s `depth`; a

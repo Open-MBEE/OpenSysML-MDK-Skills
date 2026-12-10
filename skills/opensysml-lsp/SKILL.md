@@ -55,7 +55,7 @@ without shutdown or a protocol error, 2 when the command line could not be acted
 |---|---|
 | `sysml.strictConformance` (bool) | Same as `-strict`; `nonstandard-notation` becomes an error |
 | `sysml.disabledLints` (string[]) | Lint codes to drop, e.g. `["undeclared-signal"]` |
-| `sysml.enabledLints` (string[]) | Opt-in lints to report, e.g. `["rounded-real-literal"]` |
+| `sysml.enabledLints` (string[]) | Opt-in lints to report, e.g. `["rounded-real-literal"]`; in nightly builds and the release after v0.13.0 also the model hygiene lints `unused-definition`, `missing-doc`, `naming-convention`, `empty-enum` |
 | `sysml.hoverMemberLimit` (integer, default `10`) | 0.13.0: the most members a hover lists after the signature and documentation; the rest are counted in a closing `… N more members` line; `0` leaves the summary out |
 | `sysml.hoverInheritedMembers` (bool, default `false`) | 0.13.0: also list inherited members, grouped under the qualified name of the type each comes from, nearest first; the limit counts owned and inherited together |
 | `sysml.libraryRoots` (string[]) | Directories to look for installed projects under, besides the workspace project's `.sysand/lib`; relative to each workspace folder; a root may hold directories or `.kpar` archives at any depth. Replaces the list; `[]` drops the extra roots and re-indexes |
@@ -65,6 +65,15 @@ Each setting is read from `initialize`'s `initializationOptions` and from
 `{"strictConformance": true}`, `{"sysml": {"strictConformance": true}}` or
 `{"sysml.strictConformance": true}`. A value of the wrong type is ignored; a lint code naming no
 lint is shown to the client as an error.
+
+Model hygiene lints (nightly builds and the release after v0.13.0; verified with
+`sysml-lsp b2c44c70`): off until named in `enabledLints`, then published as warnings without a
+restart. `unused-definition` is judged over every document of the workspace and offers no fix.
+The other three answer `textDocument/codeAction` with a `quickfix`: `missing-doc` "Add a
+documentation stub" (writes `doc /* TODO: describe <name> */`, opening a body where the
+definition ends in `;`), `empty-enum` "Add a placeholder enumerated value" (`enum value1;`),
+and `naming-convention` "Rename 'wheel' to 'Wheel'", whose edit renames the declaration and
+every name reaching it in every workspace document.
 
 ## Projects and installed dependencies
 
